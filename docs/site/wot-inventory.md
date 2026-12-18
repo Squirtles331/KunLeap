@@ -6,7 +6,7 @@
 
 ## 接入概况
 
-- **业务模板**　23 个源文件直接使用 Wot，共 19 种组件、215 处标签。点击次数可查看文件和行号。
+- **业务模板**　23 个源文件直接使用 Wot，共 20 种组件、215 处标签。点击次数可查看文件和行号。
 - **隔离样例**　103 项有独立页面。H5 VDOM 通过 103 项、失败 0 项、未运行 0 项。
 - **平台范围**　目标为 uni-app x Vapor。Vapor 验收以及微信小程序、Android、iOS 的组件运行状态均为 `NOT_RUN`。H5 结果仅覆盖对应的浏览器样例。
 
@@ -14,10 +14,11 @@
 
 包内 README 标注 102 个公开组件。此处以 `global.d.ts` 的 103 个全局声明及逐一匹配的 `components/wd-*/wd-*.vue` 源文件为准。
 
-## P0 · 业务已使用，优先回归（19）
+## P0 · 业务已使用，优先回归（20）
 
 | 组件文档 | 业务入口 | 隔离样例 | H5 VDOM |
 | --- | --- | --- | --- |
+| [`wd-avatar`](https://wot-ui.cn/x/component/avatar.html) | [3 处](#wd-avatar) | [预览](http://127.0.0.1:5491/#/pages/wd-avatar/wd-avatar) | [`PASS`](#sample-wd-avatar) |
 | [`wd-button`](https://wot-ui.cn/x/component/button.html) | [82 处](#wd-button) | [预览](http://127.0.0.1:5491/#/pages/wd-button/wd-button) | [`PASS`](#sample-wd-button) |
 | [`wd-cell`](https://wot-ui.cn/x/component/cell.html) | [22 处](#wd-cell) | [预览](http://127.0.0.1:5491/#/pages/wd-cell/wd-cell) | [`PASS`](#sample-wd-cell) |
 | [`wd-cell-group`](https://wot-ui.cn/x/component/cell.html) | [1 处](#wd-cell-group) | [预览](http://127.0.0.1:5491/#/pages/wd-cell-group/wd-cell-group) | [`PASS`](#sample-wd-cell-group) |
@@ -26,7 +27,7 @@
 | [`wd-config-provider`](https://wot-ui.cn/x/component/config-provider.html) | [1 处](#wd-config-provider) | [预览](http://127.0.0.1:5491/#/pages/wd-config-provider/wd-config-provider) | [`PASS`](#sample-wd-config-provider) |
 | [`wd-datetime-picker`](https://wot-ui.cn/x/component/datetime-picker.html) | [2 处](#wd-datetime-picker) | [预览](http://127.0.0.1:5491/#/pages/wd-datetime-picker/wd-datetime-picker) | [`PASS`](#sample-wd-datetime-picker) |
 | [`wd-empty`](https://wot-ui.cn/x/component/empty.html) | [16 处](#wd-empty) | [预览](http://127.0.0.1:5491/#/pages/wd-empty/wd-empty) | [`PASS`](#sample-wd-empty) |
-| [`wd-icon`](https://wot-ui.cn/x/component/icon.html) | [46 处](#wd-icon) | [预览](http://127.0.0.1:5491/#/pages/wd-icon/wd-icon) | [`PASS`](#sample-wd-icon) |
+| [`wd-icon`](https://wot-ui.cn/x/component/icon.html) | [43 处](#wd-icon) | [预览](http://127.0.0.1:5491/#/pages/wd-icon/wd-icon) | [`PASS`](#sample-wd-icon) |
 | [`wd-img`](https://wot-ui.cn/x/component/img.html) | [3 处](#wd-img) | [预览](http://127.0.0.1:5491/#/pages/wd-img/wd-img) | [`PASS`](#sample-wd-img) |
 | [`wd-input`](https://wot-ui.cn/x/component/input.html) | [7 处](#wd-input) | [预览](http://127.0.0.1:5491/#/pages/wd-input/wd-input) | [`PASS`](#sample-wd-input) |
 | [`wd-loading`](https://wot-ui.cn/x/component/loading.html) | [11 处](#wd-loading) | [预览](http://127.0.0.1:5491/#/pages/wd-loading/wd-loading) | [`PASS`](#sample-wd-loading) |
@@ -63,12 +64,11 @@
 | [`wd-toast`](https://wot-ui.cn/x/component/toast.html) | [预览](http://127.0.0.1:5491/#/pages/wd-toast/wd-toast) | [`PASS`](#sample-wd-toast) |
 | [`wd-upload`](https://wot-ui.cn/x/component/upload.html) | [预览](http://127.0.0.1:5491/#/pages/wd-upload/wd-upload) | [`PASS`](#sample-wd-upload) |
 
-## P2 · 其余组件，按场景选用（64）
+## P2 · 其余组件，按场景选用（63）
 
 | 组件文档 | 隔离样例 | H5 VDOM |
 | --- | --- | --- |
 | [`wd-action-sheet`](https://wot-ui.cn/x/component/action-sheet.html) | [预览](http://127.0.0.1:5491/#/pages/wd-action-sheet/wd-action-sheet) | [`PASS`](#sample-wd-action-sheet) |
-| [`wd-avatar`](https://wot-ui.cn/x/component/avatar.html) | [预览](http://127.0.0.1:5491/#/pages/wd-avatar/wd-avatar) | [`PASS`](#sample-wd-avatar) |
 | [`wd-avatar-group`](https://wot-ui.cn/x/component/avatar.html) | [预览](http://127.0.0.1:5491/#/pages/wd-avatar-group/wd-avatar-group) | [`PASS`](#sample-wd-avatar-group) |
 | [`wd-backtop`](https://wot-ui.cn/x/component/backtop.html) | [预览](http://127.0.0.1:5491/#/pages/wd-backtop/wd-backtop) | [`PASS`](#sample-wd-backtop) |
 | [`wd-bar-code`](https://wot-ui.cn/x/component/bar-code.html) | [预览](http://127.0.0.1:5491/#/pages/wd-bar-code/wd-bar-code) | [`PASS`](#sample-wd-bar-code) |
@@ -161,13 +161,13 @@
 - <span id="sample-wd-datetime-picker-view"></span>`wd-datetime-picker-view`　`可见 .wd-picker-view__column-item--active`
 - <span id="sample-wd-dialog"></span>`wd-dialog`　`点击后可见 .wd-dialog · 明天见`
 - <span id="sample-wd-divider"></span>`wd-divider`　`可见 .wd-divider · 本周`
-- <span id="sample-wd-drop-menu"></span>`wd-drop-menu`　`可见 .wd-drop-menu`
-- <span id="sample-wd-drop-menu-item"></span>`wd-drop-menu-item`　`点击后可见 .wd-drop-menu__option · 在售`
+- <span id="sample-wd-drop-menu"></span>`wd-drop-menu`　`可见 .wd-drop-menu · 翻页、筛选在售、按价格排序`
+- <span id="sample-wd-drop-menu-item"></span>`wd-drop-menu-item`　`可见 .wd-drop-menu__option · 翻页、筛选在售、按价格排序`
 - <span id="sample-wd-empty"></span>`wd-empty`　`可见 .wd-empty · 暂无收藏`
 - <span id="sample-wd-fab"></span>`wd-fab`　`可见 .wd-fab__trigger`
 - <span id="sample-wd-floating-panel"></span>`wd-floating-panel`　`可见 .wd-floating-panel · 附近门店`
-- <span id="sample-wd-form"></span>`wd-form`　`可见 .wd-form input`
-- <span id="sample-wd-form-item"></span>`wd-form-item`　`可见 .wd-form-item input`
+- <span id="sample-wd-form"></span>`wd-form`　`可见 .wd-form input · 空昵称拦截、报名成功`
+- <span id="sample-wd-form-item"></span>`wd-form-item`　`可见 .wd-form-item input · 空昵称拦截、报名成功`
 - <span id="sample-wd-gap"></span>`wd-gap`　`可见 .wd-gap`
 - <span id="sample-wd-grid"></span>`wd-grid`　`可见 .wd-grid · 首页`
 - <span id="sample-wd-grid-item"></span>`wd-grid-item`　`可见 .wd-grid-item · 首页`
@@ -179,16 +179,16 @@
 - <span id="sample-wd-index-bar"></span>`wd-index-bar`　`可见 .wd-index-bar · 安徽`
 - <span id="sample-wd-input"></span>`wd-input`　`可见 .wd-input input · 输入并回写`
 - <span id="sample-wd-input-number"></span>`wd-input-number`　`可见 .wd-input-number`
-- <span id="sample-wd-keyboard"></span>`wd-keyboard`　`点击后可见 .wd-keyboard .wd-key`
-- <span id="sample-wd-loading"></span>`wd-loading`　`可见 .wd-loading · 正在加载`
-- <span id="sample-wd-loadmore"></span>`wd-loadmore`　`可见 .wd-loadmore · 已经到底了`
+- <span id="sample-wd-keyboard"></span>`wd-keyboard`　`点击后可见 .wd-keyboard .wd-key · 错误取件码、退格修改、匹配演示柜号`
+- <span id="sample-wd-loading"></span>`wd-loading`　`点击后可见 .wd-loading · 正在恢复订单 · 模拟断线后重试、加载、追加订单`
+- <span id="sample-wd-loadmore"></span>`wd-loadmore`　`点击后可见 .wd-loadmore · 模拟断线后重试、加载、追加订单`
 - <span id="sample-wd-navbar"></span>`wd-navbar`　`可见 .wd-navbar · 我的日程`
 - <span id="sample-wd-navbar-capsule"></span>`wd-navbar-capsule`　`可见 .wd-navbar-capsule`
 - <span id="sample-wd-notice-bar"></span>`wd-notice-bar`　`可见 .wd-notice-bar · 门店周六开放`
 - <span id="sample-wd-notify"></span>`wd-notify`　`点击后可见 .wd-notify · 提交成功`
 - <span id="sample-wd-overlay"></span>`wd-overlay`　`点击后可见 .wd-overlay · 点击关闭遮罩`
-- <span id="sample-wd-pagination"></span>`wd-pagination`　`可见 .wd-pagination`
-- <span id="sample-wd-password-input"></span>`wd-password-input`　`可见 .wd-password-input`
+- <span id="sample-wd-pagination"></span>`wd-pagination`　`可见 .wd-pagination · 翻页、筛选在售、按价格排序`
+- <span id="sample-wd-password-input"></span>`wd-password-input`　`点击后可见 .wd-password-input · 错误取件码、退格修改、匹配演示柜号`
 - <span id="sample-wd-picker"></span>`wd-picker`　`点击后可见 .wd-picker-view`
 - <span id="sample-wd-picker-view"></span>`wd-picker-view`　`可见 .wd-picker-view`
 - <span id="sample-wd-popover"></span>`wd-popover`　`点击后可见 .wd-popover__inner · 复制链接`
@@ -209,10 +209,10 @@
 - <span id="sample-wd-sidebar"></span>`wd-sidebar`　`点击后可见 .wd-sidebar · 当前值 · tea`
 - <span id="sample-wd-sidebar-item"></span>`wd-sidebar-item`　`点击后可见 .wd-sidebar-item · 当前值 · tea`
 - <span id="sample-wd-signature"></span>`wd-signature`　`可见 .wd-signature canvas · 触控签名 · 已检查画布像素`
-- <span id="sample-wd-skeleton"></span>`wd-skeleton`　`可见 .wd-skeleton__row`
+- <span id="sample-wd-skeleton"></span>`wd-skeleton`　`点击后可见 .wd-skeleton__row · 模拟断线后重试、加载、追加订单`
 - <span id="sample-wd-slide-verify"></span>`wd-slide-verify`　`可见 .wd-slide-verify · 向右滑动`
 - <span id="sample-wd-slider"></span>`wd-slider`　`可见 .wd-slider`
-- <span id="sample-wd-sort-button"></span>`wd-sort-button`　`可见 .wd-sort-button`
+- <span id="sample-wd-sort-button"></span>`wd-sort-button`　`可见 .wd-sort-button · 翻页、筛选在售、按价格排序`
 - <span id="sample-wd-step"></span>`wd-step`　`可见 .wd-step · 下单`
 - <span id="sample-wd-steps"></span>`wd-steps`　`可见 .wd-steps · 配送`
 - <span id="sample-wd-sticky"></span>`wd-sticky`　`可见 .wd-sticky · 置顶信息`
@@ -242,13 +242,19 @@
 
 路径相对于仓库根目录，数字为标签起始行。
 
+### wd-avatar
+
+- `src/layouts/default.uvue`　115
+- `src/pages/demo-session/demo-session.uvue`　113
+- `src/pages/profile/profile.uvue`　109
+
 ### wd-button
 
 - `src/components/WorkspaceOverview.uvue`　236、242、266、274、306、344
 - `src/pages/about/about.uvue`　60
 - `src/pages/demo-session/components/DemoFilePanel.uvue`　185、205、213、221、223
 - `src/pages/demo-session/demo-session.uvue`　127、137、141
-- `src/pages/login/components/DemoLoginForm.uvue`　118
+- `src/pages/login/components/DemoLoginForm.uvue`　163
 - `src/pages/login/login.uvue`　102
 - `src/pages/phase0-pages/components/PlaygroundDevice.uvue`　135、140、149、153、160、163
 - `src/pages/phase0-pages/components/PlaygroundNotice.uvue`　61、62
@@ -256,7 +262,7 @@
 - `src/pages/phase0-pages/components/PlaygroundStorage.uvue`　62、65、66
 - `src/pages/phase0-pages/phase0-pages.uvue`　278、286、299、313、371、381
 - `src/pages/profile/components/ProfilePreferences.uvue`　99
-- `src/pages/profile/profile.uvue`　110、149、167、170
+- `src/pages/profile/profile.uvue`　130、169、187、190
 - `src/pages/tasks/TaskFilters.uvue`　200、203、212、222、234、248、259、271、281
 - `src/pages/tasks/TaskResults.uvue`　109、118、125、131
 - `src/pages/tasks/tasks.uvue`　183、206
@@ -270,7 +276,7 @@
 - `src/pages/phase0-pages/components/PlaygroundDevice.uvue`　151、152
 - `src/pages/phase0-pages/phase0-pages.uvue`　352
 - `src/pages/profile/components/ProfilePreferences.uvue`　31、61、84、108、117
-- `src/pages/profile/profile.uvue`　120
+- `src/pages/profile/profile.uvue`　140
 - `src/pages/tasks/TaskResults.uvue`　57
 
 ### wd-cell-group
@@ -309,15 +315,14 @@
 - `src/components/DashboardSummary.uvue`　37
 - `src/components/DevRouteExplorer.uvue`　116、124、141
 - `src/components/WorkspaceOverview.uvue`　230、252、260、294、303、314、324、328、332
-- `src/layouts/default.uvue`　102、111、115、117
+- `src/layouts/default.uvue`　102、111、117
 - `src/pages/about/about.uvue`　33、46
 - `src/pages/demo-session/components/DemoFilePanel.uvue`　176、208
-- `src/pages/demo-session/demo-session.uvue`　113
-- `src/pages/login/components/DemoLoginForm.uvue`　114、121
+- `src/pages/login/components/DemoLoginForm.uvue`　159、166
 - `src/pages/login/login.uvue`　90
 - `src/pages/phase0-pages/phase0-pages.uvue`　249、253、257、355
 - `src/pages/profile/components/ProfilePreferences.uvue`　41、72、95、111、120
-- `src/pages/profile/profile.uvue`　90、106、131
+- `src/pages/profile/profile.uvue`　126、151
 - `src/pages/tasks/TaskFilters.uvue`　269
 - `src/pages/tasks/TaskResults.uvue`　67、68、69、90
 - `src/subpackages/task/components/TaskDetails.uvue`　26、41、48、55
@@ -326,12 +331,12 @@
 
 - `src/components/WorkspaceOverview.uvue`　225
 - `src/pages/login/login.uvue`　85
-- `src/pages/profile/profile.uvue`　85
+- `src/pages/profile/profile.uvue`　104
 
 ### wd-input
 
 - `src/components/DevRouteExplorer.uvue`　128
-- `src/pages/login/components/DemoLoginForm.uvue`　86、100
+- `src/pages/login/components/DemoLoginForm.uvue`　131、145
 - `src/pages/phase0-pages/phase0-pages.uvue`　264
 - `src/pages/tasks/TaskFilters.uvue`　187
 - `src/subpackages/task/components/TaskEditor.uvue`　130、187
@@ -342,7 +347,7 @@
 - `src/pages/demo-session/demo-session.uvue`　142
 - `src/pages/login/login.uvue`　99
 - `src/pages/phase0-pages/components/PlaygroundRequests.uvue`　265
-- `src/pages/profile/profile.uvue`　80
+- `src/pages/profile/profile.uvue`　99
 - `src/pages/tasks/TaskResults.uvue`　101、103
 - `src/pages/tasks/tasks.uvue`　210
 - `src/subpackages/task/detail.uvue`　137
@@ -351,7 +356,7 @@
 ### wd-popup
 
 - `src/components/DevRouteExplorer.uvue`　119
-- `src/pages/profile/profile.uvue`　161
+- `src/pages/profile/profile.uvue`　181
 
 ### wd-radio
 

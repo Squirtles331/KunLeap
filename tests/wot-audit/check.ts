@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto'
 import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import ts from 'typescript'
 import { fixes } from '../../scripts/apply-wot-fix.ts'
 
 const root = fileURLToPath(new URL('../../', import.meta.url))
@@ -42,7 +43,28 @@ for (const file of host) copyFileSync(join(root, 'src', file), join(run, file))
 // 全量检查用包内 global.d.ts 作为唯一 Wd* 来源。保留宿主对 uni 原生组件和事件的声明。
 const native = 'native.d.ts'
 const easycom = readFileSync(join(run, 'easycom-types.d.ts'), 'utf8')
-writeFileSync(join(run, native), easycom.replace(/^\s+Wd\w+: [^\r\n]+$/gm, ''))
+// 属性的事件类型可能跨多行。按语法节点移除按需声明，保留所有原生组件声明。
+const parsed = ts.createSourceFile('easycom-types.d.ts', easycom, ts.ScriptTarget.Latest, true)
+const componentsToRemove: ts.PropertySignature[] = []
+function findComponent(node: ts.Node): void {
+	if (
+		ts.isPropertySignature(node) &&
+		ts.isInterfaceDeclaration(node.parent) &&
+		node.parent.name.text === 'GlobalComponents' &&
+		ts.isIdentifier(node.name) &&
+		/^Wd[A-Z]/.test(node.name.text)
+	) {
+		componentsToRemove.push(node)
+	}
+	ts.forEachChild(node, findComponent)
+}
+findComponent(parsed)
+assert(componentsToRemove.length > 0, 'Missing Wot component declarations')
+let nativeSource = easycom
+for (const item of componentsToRemove.reverse()) {
+	nativeSource = nativeSource.slice(0, item.getStart(parsed)) + nativeSource.slice(item.end)
+}
+writeFileSync(join(run, native), nativeSource)
 const fullHost = host.map(file => (file === 'easycom-types.d.ts' ? native : file))
 
 function hash(source: string): string {

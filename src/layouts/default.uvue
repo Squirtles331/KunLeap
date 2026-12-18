@@ -112,7 +112,7 @@ function account(): void {
             </view>
             <view v-if="!compact" class="kl-divider" />
             <view class="kl-profile kl-hit" tabindex="0" role="button" :aria-label="accountName" @click="account" @keydown.enter="account">
-              <view class="kl-avatar"><wd-icon name="/static/portrait.png" :size="36" /></view>
+              <view class="kl-avatar"><wd-avatar src="/static/portrait.png" :size="36" /></view>
               <text v-if="!compact" class="kl-user-name">{{ accountName }}</text>
               <wd-icon v-if="!compact" name="right" :size="14" color="var(--kl-muted)" />
             </view>

@@ -32,7 +32,7 @@ npm run check:deps
 npm run docs:build
 ```
 
-`npm run check` 依次执行 ESLint、指定文件格式检查、路由检查、Node 测试，以及 E2E 脚本、配置、Node 和应用的类型检查。失败后可独立执行未到达的脚本。浏览器回归需单独运行。
+`npm run check` 依次执行 ESLint、指定文件格式检查、路由检查、Node 测试，以及 E2E 脚本、配置、Node 和应用的类型检查。组件实验室和审计脚本随 E2E 一起检查，使用 TypeScript 6 和 Playwright 1.66.1，包含依赖的类型声明。失败后可独立执行未到达的脚本。浏览器回归需单独运行。
 
 test:clean 在独立目录验证初始化项目、页面生成和接口生成。test:e2e 从空服务地址启动 dev，验证自动 HTTP Mock。test:configured 启动独立测试服务，验证配置地址优先和 503 恢复。test:playground 检查无服务的本机事项和离线面板，test:h5 使用隔离产物和回环 Mock。保留测试进程退出码，不要发布 .cache 中的产物。
 

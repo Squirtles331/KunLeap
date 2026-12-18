@@ -1,3 +1,4 @@
+import type { avatarProps } from '@wot-ui/x/components/wd-avatar/types'
 import type { textProps } from '@wot-ui/x/components/wd-text/types'
 import type { datetimePickerProps, DatetimePickerEmits, DatetimePickerExpose } from '@wot-ui/x/components/wd-datetime-picker/types'
 import type { DefineComponent, ExtractPublicPropTypes, NativeElements, StyleValue } from 'vue'
@@ -105,6 +106,11 @@ declare module 'vue' {
       onScrolltolower?: () => void
     }>
     // 与 pages.json 的 easycom 路径一致，直接读取上游组件契约。
+    // 使用上游 avatarProps 和组件的两个事件，sizes.ts 的下标诊断在 wot:audit 中复测。
+    WdAvatar: DefineComponent<ExtractPublicPropTypes<typeof avatarProps> & {
+      onClick?: () => void
+      onError?: (event: unknown) => void
+    }>
     WdEmpty: typeof import('@wot-ui/x/components/wd-empty/wd-empty.vue')['default']
     WdTag: typeof import('@wot-ui/x/components/wd-tag/wd-tag.vue')['default']
     WdCheckbox: typeof import('@wot-ui/x/components/wd-checkbox/wd-checkbox.vue')['default']

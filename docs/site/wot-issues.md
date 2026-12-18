@@ -24,7 +24,7 @@ npm run wot:audit
 
 安装包 README 标注 102 个公开组件。`global.d.ts` 的 **103 个全局标签** 都能逐一匹配同名的 `components/wd-*/wd-*.vue`。以这 103 个入口为准，组合组件也分开计数。组件目录另有 15 个内部模板，包含日历子面板、键盘键位、表头和富文本渲染器。再加上 `styles/style-resolver.vue`，合计 119 个 Vue 文件，与 513 个 TypeScript 文件及声明一同检查。
 
-全量检查只使用库自带的 `Wd*` 全局声明，保留项目对 uni 原生组件的声明。将项目的按需声明和全库声明同时加载，会另外触发 `WdDatetimePicker` 的 `TS2717` 重复声明冲突。下表分开核对这两种使用方式。
+全量检查只使用库自带的 `Wd*` 全局声明，保留项目对 uni 原生组件的声明。将项目的按需声明和全库声明同时加载，还会引入重复声明冲突，例如 `WdDatetimePicker` 的 `TS2717`。下表分开核对这两种使用方式。
 
 | 对照 | 输入 | 诊断 | 涉及组件目录 | 退出码 |
 | --- | --- | ---: | ---: | ---: |
@@ -41,11 +41,12 @@ npm run wot:audit
 追加标签会先跑全量检查，再逐个入口启动独立的 vue-tsc。下表使用修补后的包和未经改写的项目声明，每行包含该入口的传递依赖。
 
 ```sh
-npm run wot:audit -- wd-img wd-text wd-picker-view wd-picker wd-datetime-picker-view wd-datetime-picker wd-calendar-view wd-calendar
+npm run wot:audit -- wd-avatar wd-img wd-text wd-picker-view wd-picker wd-datetime-picker-view wd-datetime-picker wd-calendar-view wd-calendar
 ```
 
 | 入口 | 诊断 | 使用建议 |
 | --- | ---: | --- |
+| `wd-avatar` | 1 | `wd-avatar/sizes.ts` 第 27 行在正则匹配成功后取首个捕获组，严格下标检查仍推断它可能缺失（`TS2345`）。项目使用上游 `avatarProps` 和组件事件声明，个人中心回归覆盖图片失败时的文字回退。 |
 | `wd-img` | 0 | 原先的两条图片模式报错随宿主补齐 `image.mode` 声明消失。 |
 | `wd-text` | 2 | 补齐 `max-lines` 后仍有两条金额格式化诊断。项目引用 `textProps` 检查属性。 |
 | `wd-picker-view`、`wd-picker` | 各 3 | 均来自 `selection.ts`，与宿主有无 `picker-view` 标签声明的问题分开处理。 |
@@ -143,6 +144,21 @@ npm run wot:audit -- wd-img wd-text wd-picker-view wd-picker wd-datetime-picker-
 
 复现时运行 `npm run test:wot`，复制它输出的 `.cache/wot-lab-*/` 隔离工程到同级目录。在副本中只移除前三条规则，再从副本目录执行 `node scripts/uni.ts build h5`。恢复映射并用同一命令验证。无需改主工程或依赖文件。
 
+### 数字键盘用鼠标点击时没有输入
+
+**复现环境**　Wot UI X 2.5.1、DCloud 5.39、H5 VDOM、Chrome 159.0.8154.59，视口 390 × 844。使用相同的 H5 构建，分别以鼠标和模拟触控测试。
+
+1. 执行 `npm run wot:dev`，打开[自助取件](http://127.0.0.1:5491/#/pages/wd-keyboard/wd-keyboard)，点击「输入取件码」。
+2. 在未启用触控模拟的 Chrome 页面用鼠标点一次数字 2，查看下方已输入位数。
+3. 重新进入同一页，在浏览器开发者工具中启用移动设备触控模拟，轻触同一个数字。
+
+| 输入方式 | 预期 | 实测 |
+| --- | --- | --- |
+| 鼠标单击 | 已输入 1 位 | 仍显示「已输入 0 位」 |
+| 触摸 | 已输入 1 位 | 显示「已输入 1 位」 |
+
+**定位与建议**　`wd-keyboard/key/wd-key.vue` 的数字按键绑定触摸事件。维护者可以核对桌面鼠标支持范围，并验证触摸后合成的点击是否会重复输入。当前样例用触控验证取件码和退格，组件清单中的通过仅覆盖这条路径。面向桌面输入时可以使用 `wd-input`，保留系统键盘。此结果与下文的 API 摇树无关。
+
 ### H5 API 摇树会影响五个样例
 
 本轮使用 DCloud CLI 5.39（`3.0.0-5030920261208003`）、Chrome 159.0.8154.59 和 390 × 844 触控视口。以同一份隔离工程、同一组页面和断言为基准，只切换 `web.optimization.treeShaking.enable`。两个 H5 VDOM 构建均成功。浏览器检查会捕获页面错误、控制台警告和外部请求，并按样例检查可见内容、操作结果或画布像素。
@@ -178,6 +194,6 @@ npm run test:wot -- --tree-shaking
 | `locale/index.ts` 第 28 行 | `TS2322` | 跳过缺失的翻译值。 |
 | `styles/theme.ts` 第 48 行 | `TS2322` | 为首个边距值补默认值。 |
 
-[历史公开复现](https://github.com/Squirtles331/wot-ui-x-251-repro/tree/5ac11ea57f00398a46797482f3b57b4a5360a8ea)保留原包及两项独立工程。仓库的 `docs/reports/17-Wot-UI-X-2.5.1-严格类型检查问题反馈.md` 记录当时的验证范围。新发现的诊断尚未对外提交，建议将最小 TS 复现、模板事件类型和运行时问题分开反馈，附版本、配置、命令、期望与实际结果。
+[历史公开复现](https://github.com/Squirtles331/wot-ui-x-251-repro/tree/5ac11ea57f00398a46797482f3b57b4a5360a8ea)保留原包及两项独立工程。新发现的诊断尚未对外提交，建议将最小 TS 复现、模板事件类型和运行时问题分开反馈，附版本、配置、命令、期望与实际结果。
 
 升级时先在隔离环境检查新版原包，复核同一批入口、最小复现和 H5 样例。确认对应改动已进入发布包后再移除安装补丁，更新审计脚本中的版本、组件清单和对照逻辑，最后重跑项目的严格检查和目标平台验证。

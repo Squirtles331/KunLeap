@@ -34,6 +34,17 @@ function add(): void {
 
 测试时点击三次，计数达到 3 后按钮禁用。实际写入接口时，提交期间还应禁用重复点击，失败后保留用户输入。
 
+## 按功能体验
+
+打开[组件目录](http://127.0.0.1:5491/)，可以直接在上方选择业务场景，也可以按中文名称或标签搜索。四个场景都使用本地模拟数据，重进页面会恢复初始状态。
+
+- **[门店饮品](http://127.0.0.1:5491/#/pages/wd-drop-menu/wd-drop-menu)**　翻到第二页，改为「在售」，观察页码回到第一页。点「按价格」，查看两款饮品的顺序。
+- **[读书会报名](http://127.0.0.1:5491/#/pages/wd-form/wd-form)**　先空白提交，再用「小鹿」等虚构昵称报名，检查字段错误何时消失。
+- **[自助取件](http://127.0.0.1:5491/#/pages/wd-keyboard/wd-keyboard)**　在触屏或浏览器移动设备模拟中输入 `246819`，退格后改成 `246810`，应看到 8 号柜。这个演示码只用于取件流程，应用登录仍需手动输入账号和密码。桌面鼠标的局限见[输入方式对照](./wot-issues.md#数字键盘用鼠标点击时没有输入)。
+- **[订单断线恢复](http://127.0.0.1:5491/#/pages/wd-loadmore/wd-loadmore)**　重试时已有的冰美式仍在列表中，恢复后追加柠檬茶，并提示订单已经全部加载。
+
+可查看[四个场景的源码](https://github.com/Squirtles331/KunLeap/blob/master/tests/wot-lab/scenarios.ts)和[逐项验收条件](./wot-plan.md#按场景验收)。
+
 ## easycom 如何解析标签
 
 `src/pages.json` 已有下面的配置。普通组件按目录名匹配，键盘、表格、富文本内部用到的子组件需要更具体的路径。这三条规则要放在通配符前面。升级依赖时检查这些内部文件是否移动。
@@ -52,7 +63,7 @@ function add(): void {
 }
 ```
 
-`src/easycom-types.d.ts` 给编辑器和 `vue-tsc` 提供类型。引入新的标签时，优先从上游组件导出它的类型，再检查属性、事件和插槽。当前日期选择器、文本采用上游公开的属性或事件契约。全库源码的检查结果独立收录在[问题与复现](./wot-issues.md)。
+`src/easycom-types.d.ts` 给编辑器和 `vue-tsc` 提供类型。引入新的标签时，优先从上游组件导出它的类型，再检查属性、事件和插槽。当前日期选择器、头像和文本采用上游公开的属性或事件契约。全库源码的检查结果独立收录在[问题与复现](./wot-issues.md)。
 
 ## 业务里怎么选
 
@@ -62,9 +73,11 @@ function add(): void {
 | 事项筛选、选择到期日 | `wd-datetime-picker`、`wd-radio-group` | `src/pages/tasks/TaskFilters.uvue` 与事项编辑表单 |
 | 加载、重试和空列表 | `wd-loading`、`wd-empty`、`wd-button` | `src/pages/tasks/TaskResults.uvue` |
 | 日程进度与快捷完成 | `wd-circle`、`wd-checkbox`、`wd-tag` | `src/components/DashboardSummary.uvue`、`WorkspaceOverview.uvue` |
-| 头像和偏好 | `wd-img`、`wd-cell`、`wd-switch` | `src/pages/profile/profile.uvue` |
+| 头像、封面和偏好 | `wd-avatar`、`wd-img`、`wd-cell`、`wd-switch` | `src/pages/profile/profile.uvue` |
 
 外观由 `wd-config-provider` 统一提供。页面负责业务状态，直接组合已有组件。`view`、`text` 和 `scroll-view` 承载 uni-app x 的布局、文字与滚动。应用里保留的日程、筛选和表单等业务模块，都可以沿着清单中的文件路径找到。
+
+个人中心的头像加载失败时会显示用户名首字。用户退出后如果已经离开当前页，原来的退出请求即使稍后返回，也不会把用户从新页面带回登录页。
 
 ### 弹层和日期
 

@@ -1199,3 +1199,25 @@ test('勾选迟到的失败不覆盖已经切换的日程，写入不重放', as
 	await expect(page.locator('.kl-entry:visible').filter({ hasText: '核对发布清单' })).toHaveCount(1)
 	expect(writes).toBe(1)
 })
+
+for (const action of ['回车', '点击']) {
+	test('快速修正密码后立即' + action + '只提交一次最新值', async ({ page }) => {
+		const logins = countPosts(page, '/session/login')
+		await page.goto(tasksPath)
+		const fields = page.locator('.login input:visible')
+		await expect(fields).toHaveCount(2)
+		await fields.first().fill('editor')
+		// 首笔密码不完整，第二笔在 H5 输入节流窗口内补齐。用真实登录结果验证，不记录正文。
+		const response = page.waitForResponse(
+			item => item.request().method() === 'POST' && item.url() === api + '/session/login',
+		)
+		await fields.last().fill('demo-edito')
+		await fields.last().fill('demo-editor')
+		if (action === '回车') await fields.last().press('Enter')
+		else await button(page, '登录').dblclick()
+		expect((await response).status()).toBe(200)
+		await expect(page).toHaveURL(tasksPath)
+		await expect(button(page, '新建事项')).toBeVisible()
+		expect(logins()).toBe(1)
+	})
+}

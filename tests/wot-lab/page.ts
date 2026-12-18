@@ -1,3 +1,4 @@
+import { names, scenarios } from './catalog.ts'
 import { examples } from './examples.ts'
 
 export function renderExample(tag: string): string {
@@ -38,19 +39,32 @@ onUnmounted(() => { portal.dispose() })
 
 export function renderDirectory(tags: string[]): string {
 	return `<script setup lang="ts">
-const tags = ${JSON.stringify(tags)}
+import { computed, ref } from 'vue'
+const keyword = ref('')
+const demos = ${JSON.stringify(scenarios.map(scene => ({ title: scene.title, label: scene.goal, tag: scene.tags[0] })))}
+const entries = ${JSON.stringify(tags.map(tag => ({ tag, name: names.get(tag) })))}
+const results = computed(() => {
+  const term = keyword.value.trim().toLowerCase()
+  return entries.filter(item => item.tag.includes(term) || item.name.includes(term))
+})
 function visit(tag: string): void {
   uni.navigateTo({ url: '/pages/' + tag + '/' + tag })
 }
 </script>
 <template>
   <view class="lab-index">
-    <text class="lab-title">Wot UI X · ${tags.length} 个独立示例</text>
-    <wd-cell v-for="tag in tags" :key="tag" :title="tag" clickable is-link @click="visit(tag)" />
+    <wd-text text="Wot UI X 组件实验室" size="22px" bold />
+    <wd-search v-model="keyword" placeholder="输入中文名称或 wd- 标签" placeholder-left hide-cancel />
+    <wd-cell-group v-if="keyword.trim().length === 0" title="按功能体验" custom-class="lab-scenes">
+      <wd-cell v-for="scene in demos" :key="scene.tag" :title="scene.title" :label="scene.label" clickable is-link @click="visit(scene.tag)" />
+    </wd-cell-group>
+    <wd-cell-group v-if="results.length > 0" :title="'全部组件 · ' + results.length" custom-class="lab-components">
+      <wd-cell v-for="item in results" :key="item.tag" :title="item.name" :value="item.tag" clickable is-link @click="visit(item.tag)" />
+    </wd-cell-group>
+    <wd-empty v-else tip="没有匹配的组件" />
   </view>
 </template>
 <style>
 .lab-index { padding: 20px; }
-.lab-title { color: #16453f; font-size: 21px; font-weight: 600; margin-bottom: 16px; }
 </style>`
 }

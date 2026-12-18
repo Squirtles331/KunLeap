@@ -3,7 +3,7 @@ import DefaultLayout from '../../layouts/default.uvue'
 // #ifdef WEB || APP-ANDROID || APP-IOS || MP-WEIXIN
 import { navigate } from '../../config/navigation'
 import { shallowRef } from 'vue'
-import { onShow } from '@dcloudio/uni-app'
+import { onHide, onShow, onUnload } from '@dcloudio/uni-app'
 import { useDemoSession } from '../../stores/demo-session'
 import ProfilePreferences from './components/ProfilePreferences.uvue'
 import { demoEnglish, demoLocaleEnabled, syncDemoNavigation } from '../../locale/demo-language.ts'
@@ -15,12 +15,25 @@ const showRole = import.meta.env.KUNLEAP_SESSION_PAGE
 const restoring = shallowRef(true)
 const confirming = shallowRef(false)
 const signingOut = shallowRef(false)
+const portraitFailed = shallowRef(false)
+let visit = 0
+
+// 签退立即清除本地会话。离开本次页面后，迟到的响应不能再跳转或显示提示。
+function leaveProfile(): void {
+  visit++
+  confirming.value = false
+  signingOut.value = false
+}
+
+onHide(leaveProfile)
+onUnload(leaveProfile)
 
 onShow(async () => {
+  const current = ++visit
   syncDemoNavigation('profile')
   restoring.value = true
   await session.restore()
-  restoring.value = false
+  if (current === visit) restoring.value = false
 })
 
 function openLogin(): void {
@@ -49,20 +62,26 @@ function changeLanguage(): void {
 }
 
 async function confirmSignOut(): Promise<void> {
-  if (signingOut.value) return
+  if (signingOut.value || session.user == null) return
+  const current = visit
   confirming.value = false
   signingOut.value = true
+  let confirmed = true
   try {
     await session.signOut()
   } catch {
+    confirmed = false
+  }
+  if (current !== visit) return
+  signingOut.value = false
+  if (session.status !== 'signed-out') return
+  if (!confirmed) {
     uni.showToast({
       title: demoEnglish.value ? 'Signed out locally. The server did not confirm sign-out.' : '本地会话已清除，服务端退出未确认',
       icon: 'none',
     })
-  } finally {
-    signingOut.value = false
-    uni.reLaunch({ url: '/pages/login/login?target=profile' })
   }
+  uni.reLaunch({ url: '/pages/login/login?target=profile' })
 }
 // #endif
 </script>
@@ -87,7 +106,8 @@ async function confirmSignOut(): Promise<void> {
             </view>
             <view class="kl-profile__identity">
               <view class="kl-profile__portrait">
-                <wd-icon name="/static/portrait.png" :size="64" />
+                <wd-avatar :src="portraitFailed ? '' : '/static/portrait.png'" :size="64"
+                  :text="session.user?.name.slice(0, 1) || 'K'" @error="portraitFailed = true" />
               </view>
               <view class="kl-profile__details">
                 <text v-if="session.user != null" class="kl-profile__name">{{ session.user.name }}</text>

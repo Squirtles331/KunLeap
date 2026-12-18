@@ -7,7 +7,7 @@ const baseURL = 'http://127.0.0.1:5190'
 export default defineConfig({
 	testDir: '.',
 	metadata: { devTools: true },
-	testMatch: ['demo-task.spec.ts', 'demo-stream.spec.ts'],
+	testMatch: ['demo-task.spec.ts', 'demo-stream.spec.ts', 'profile.spec.ts'],
 	outputDir: resolve(root, '.cache/playwright-results'),
 	workers: 1,
 	retries: 0,

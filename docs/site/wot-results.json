@@ -198,14 +198,14 @@
 			"mp-weixin": "NOT_RUN",
 			"app-android": "NOT_RUN",
 			"app-ios": "NOT_RUN",
-			"note": "可见 .wd-drop-menu"
+			"note": "可见 .wd-drop-menu · 翻页、筛选在售、按价格排序"
 		},
 		"wd-drop-menu-item": {
 			"h5": "PASS",
 			"mp-weixin": "NOT_RUN",
 			"app-android": "NOT_RUN",
 			"app-ios": "NOT_RUN",
-			"note": "点击后可见 .wd-drop-menu__option · 在售"
+			"note": "可见 .wd-drop-menu__option · 翻页、筛选在售、按价格排序"
 		},
 		"wd-empty": {
 			"h5": "PASS",
@@ -233,14 +233,14 @@
 			"mp-weixin": "NOT_RUN",
 			"app-android": "NOT_RUN",
 			"app-ios": "NOT_RUN",
-			"note": "可见 .wd-form input"
+			"note": "可见 .wd-form input · 空昵称拦截、报名成功"
 		},
 		"wd-form-item": {
 			"h5": "PASS",
 			"mp-weixin": "NOT_RUN",
 			"app-android": "NOT_RUN",
 			"app-ios": "NOT_RUN",
-			"note": "可见 .wd-form-item input"
+			"note": "可见 .wd-form-item input · 空昵称拦截、报名成功"
 		},
 		"wd-gap": {
 			"h5": "PASS",
@@ -324,21 +324,21 @@
 			"mp-weixin": "NOT_RUN",
 			"app-android": "NOT_RUN",
 			"app-ios": "NOT_RUN",
-			"note": "点击后可见 .wd-keyboard .wd-key"
+			"note": "点击后可见 .wd-keyboard .wd-key · 错误取件码、退格修改、匹配演示柜号"
 		},
 		"wd-loading": {
 			"h5": "PASS",
 			"mp-weixin": "NOT_RUN",
 			"app-android": "NOT_RUN",
 			"app-ios": "NOT_RUN",
-			"note": "可见 .wd-loading · 正在加载"
+			"note": "点击后可见 .wd-loading · 正在恢复订单 · 模拟断线后重试、加载、追加订单"
 		},
 		"wd-loadmore": {
 			"h5": "PASS",
 			"mp-weixin": "NOT_RUN",
 			"app-android": "NOT_RUN",
 			"app-ios": "NOT_RUN",
-			"note": "可见 .wd-loadmore · 已经到底了"
+			"note": "点击后可见 .wd-loadmore · 模拟断线后重试、加载、追加订单"
 		},
 		"wd-navbar": {
 			"h5": "PASS",
@@ -380,14 +380,14 @@
 			"mp-weixin": "NOT_RUN",
 			"app-android": "NOT_RUN",
 			"app-ios": "NOT_RUN",
-			"note": "可见 .wd-pagination"
+			"note": "可见 .wd-pagination · 翻页、筛选在售、按价格排序"
 		},
 		"wd-password-input": {
 			"h5": "PASS",
 			"mp-weixin": "NOT_RUN",
 			"app-android": "NOT_RUN",
 			"app-ios": "NOT_RUN",
-			"note": "可见 .wd-password-input"
+			"note": "点击后可见 .wd-password-input · 错误取件码、退格修改、匹配演示柜号"
 		},
 		"wd-picker": {
 			"h5": "PASS",
@@ -534,7 +534,7 @@
 			"mp-weixin": "NOT_RUN",
 			"app-android": "NOT_RUN",
 			"app-ios": "NOT_RUN",
-			"note": "可见 .wd-skeleton__row"
+			"note": "点击后可见 .wd-skeleton__row · 模拟断线后重试、加载、追加订单"
 		},
 		"wd-slide-verify": {
 			"h5": "PASS",
@@ -555,7 +555,7 @@
 			"mp-weixin": "NOT_RUN",
 			"app-android": "NOT_RUN",
 			"app-ios": "NOT_RUN",
-			"note": "可见 .wd-sort-button"
+			"note": "可见 .wd-sort-button · 翻页、筛选在售、按价格排序"
 		},
 		"wd-step": {
 			"h5": "PASS",

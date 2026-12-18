@@ -142,14 +142,23 @@ npm run api:generate -- tests/fixtures/openapi.json note-service
 
 [浏览全部示例](https://squirtles331.github.io/KunLeap/components/all.html) · [业务使用清单](docs/site/wot-inventory.md) · [组件对接计划](docs/site/wot-plan.md) · [问题与复现](docs/site/wot-issues.md)
 
-完整仓库为 Wot UI X 2.5.1 的 **103 个公开组件**提供独立示例。应用页面直接使用其中 19 种。组件目录可以按用途查找，每页附可运行的源码、检查项和业务引用。实验室与应用分开构建，不占用业务路由。
+完整仓库为 Wot UI X 2.5.1 的 **103 个公开组件**提供独立示例。应用页面按功能直接使用其中 20 种。组件目录可以按用途查找，每页附可运行的源码、检查项和业务引用。实验室与应用分开构建，不占用业务路由。
 
 ```sh
 npm run qa:setup
 npm run wot:dev
 ```
 
-打开[本机组件目录](http://127.0.0.1:5491/)，可以试用日期选择器、打开对话框、拖动画布签名或查看水印。需要批量验证时，执行 `npm run test:wot`，再用 `npm run wot:inventory` 更新清单。
+打开[本机组件目录](http://127.0.0.1:5491/)，可以按中文名或标签搜索，也可以从一个完整操作开始。
+
+| 场景 | 可以试什么 |
+| --- | --- |
+| [门店饮品](https://squirtles331.github.io/KunLeap/components/wd-drop-menu.html) | 先翻页，再筛选在售饮品，最后按价格排序 |
+| [读书会报名](https://squirtles331.github.io/KunLeap/components/wd-form.html) | 空白提交、修正昵称，再观察报名结果 |
+| [自助取件](https://squirtles331.github.io/KunLeap/components/wd-keyboard.html) | 在触屏模拟下输错一位，退格后凭演示码找到柜号 |
+| [订单断线恢复](https://squirtles331.github.io/KunLeap/components/wd-loadmore.html) | 已加载的订单留在原位，点击重试后追加后续订单 |
+
+需要批量验证时，执行 `npm run test:wot`，再用 `npm run wot:inventory` 更新清单。
 
 默认配置下，103 个 H5 样例已在 Chrome 运行通过。开启 Web API 摇树后有 5 个样例出现异常。仓库和模板均已关闭该选项，详见[接入指南](docs/site/wot.md)。
 

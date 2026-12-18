@@ -1,3 +1,5 @@
+import { catalog, orders, pickup, registration } from './scenarios.ts'
+
 // 仅供隔离的组件实验页和文档使用。proof 指向组件实际输出，避免把页面容器误判成组件。
 export type Example = {
 	template: string
@@ -60,8 +62,6 @@ function service(name: string, method: string, call: string, proof: string, text
 const avatarGroup = '<wd-avatar-group><wd-avatar text="陈" /><wd-avatar text="李" /></wd-avatar-group>'
 const collapse =
 	'<wd-collapse v-model="value"><wd-collapse-item name="a" title="营业时间"><text>周一至周五</text></wd-collapse-item></wd-collapse>'
-const form =
-	'<wd-form :model="value"><wd-form-item prop="name" title="姓名"><wd-input v-model="value.name" /></wd-form-item></wd-form>'
 const grid =
 	'<wd-grid :column="2"><wd-grid-item icon="home" text="首页" /><wd-grid-item icon="plus" text="新建" /></wd-grid>'
 const indexBar =
@@ -78,7 +78,6 @@ const tabbar =
 const tabs =
 	'<wd-tabs v-model="value"><wd-tab title="周一" name="day"><text>项目例会</text></wd-tab><wd-tab title="周二" name="next"><text>用户访谈</text></wd-tab></wd-tabs>'
 const table = `<wd-table :data="[{ city: '杭州', count: 18 }, { city: '宁波', count: 9 }]"><wd-table-column prop="city" label="城市" /><wd-table-column prop="count" label="数量" /></wd-table>`
-const menu = `<wd-drop-menu><wd-drop-menu-item v-model="value" :options="[{ label: '全部', value: 0 }, { label: '在售', value: 1 }]" /></wd-drop-menu>`
 const columns = `[{ label: '杭州', value: 'hz' }, { label: '宁波', value: 'nb' }]`
 const portal = '<wd-root-portal><view class="lab-layer"><text>已挂载到页面宿主</text></view></wd-root-portal>'
 const calendar = 'const value = ref(Date.now())'
@@ -171,12 +170,8 @@ export const examples: Record<string, Example> = {
 		'明天见',
 	),
 	'wd-divider': sample('<wd-divider>本周</wd-divider>', '.wd-divider', '本周'),
-	'wd-drop-menu': field(menu, '0'),
-	'wd-drop-menu-item': {
-		...field(menu, '0', '.wd-drop-menu__option'),
-		action: '.wd-drop-menu__option',
-		outcome: '在售',
-	},
+	'wd-drop-menu': catalog,
+	'wd-drop-menu-item': { ...catalog, proof: '.wd-drop-menu__option' },
 	'wd-empty': sample('<wd-empty tip="暂无收藏" />', '.wd-empty', '暂无收藏'),
 	'wd-fab': sample('<wd-fab><wd-button text="新增" /></wd-fab>', '.wd-fab__trigger'),
 	'wd-floating-panel': sample(
@@ -184,8 +179,8 @@ export const examples: Record<string, Example> = {
 		'.wd-floating-panel',
 		'附近门店',
 	),
-	'wd-form': field(form, "{ name: '小陈' }", '.wd-form input'),
-	'wd-form-item': field(form, "{ name: '小陈' }", '.wd-form-item input'),
+	'wd-form': { ...registration, proof: '.wd-form input' },
+	'wd-form-item': { ...registration, proof: '.wd-form-item input' },
 	'wd-gap': sample('<text>上方内容</text><wd-gap :height="28" bg-color="#bbded9" /><text>下方内容</text>'),
 	'wd-grid': sample(grid, '.wd-grid', '首页'),
 	'wd-grid-item': sample(grid, '.wd-grid-item', '首页'),
@@ -209,16 +204,9 @@ export const examples: Record<string, Example> = {
 		'.wd-input input',
 	),
 	'wd-input-number': field('<wd-input-number v-model="value" :min="1" :max="12" />', '3'),
-	'wd-keyboard': overlay(
-		'<wd-keyboard v-model:visible="opened" title="输入编号" />',
-		'.wd-keyboard .wd-key',
-	),
-	'wd-loading': sample('<wd-loading text="正在加载" />', '.wd-loading', '正在加载'),
-	'wd-loadmore': sample(
-		'<wd-loadmore state="finished" finished-text="已经到底了" />',
-		'.wd-loadmore',
-		'已经到底了',
-	),
+	'wd-keyboard': { ...pickup, proof: '.wd-keyboard .wd-key' },
+	'wd-loading': { ...orders, text: '正在恢复订单' },
+	'wd-loadmore': orders,
 	'wd-navbar': sample('<wd-navbar title="我的日程" left-arrow />', '.wd-navbar', '我的日程'),
 	'wd-navbar-capsule': sample(
 		'<wd-navbar title="我的日程"><template #left><wd-navbar-capsule /></template></wd-navbar>',
@@ -240,8 +228,8 @@ export const examples: Record<string, Example> = {
 		'.wd-overlay',
 		'点击关闭遮罩',
 	),
-	'wd-pagination': field('<wd-pagination v-model="value" :total="56" :page-size="10" />', '1'),
-	'wd-password-input': field('<wd-password-input v-model="value" info="六位数字" />', "'123'"),
+	'wd-pagination': catalog,
+	'wd-password-input': pickup,
 	'wd-picker': overlay(
 		`<wd-picker v-model:visible="opened" :columns="${columns}" title="城市" />`,
 		'.wd-picker-view',
@@ -301,10 +289,10 @@ export const examples: Record<string, Example> = {
 	'wd-sidebar': choice(sidebar, "'coffee'", '.wd-sidebar-item:has-text("果茶")', 'tea'),
 	'wd-sidebar-item': choice(sidebar, "'coffee'", '.wd-sidebar-item:has-text("果茶")', 'tea'),
 	'wd-signature': sample('<wd-signature :height="200" />', '.wd-signature canvas'),
-	'wd-skeleton': sample('<wd-skeleton :loading="true" theme="paragraph" />', '.wd-skeleton__row'),
+	'wd-skeleton': { ...orders, proof: '.wd-skeleton__row' },
 	'wd-slide-verify': sample('<wd-slide-verify text="向右滑动" />', '.wd-slide-verify', '向右滑动'),
 	'wd-slider': field('<wd-slider v-model="value" :min="0" :max="100" />', '40'),
-	'wd-sort-button': field('<wd-sort-button v-model="value" title="按价格" />', '0'),
+	'wd-sort-button': catalog,
 	'wd-step': sample(steps, '.wd-step', '下单'),
 	'wd-steps': sample(steps, '.wd-steps', '配送'),
 	'wd-sticky': sample(

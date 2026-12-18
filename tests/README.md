@@ -21,6 +21,7 @@ npm run check
 | `npm run test:h5` | 5190、5192 | 在生产模式构建的隔离 H5 产物上复测同一组流程 |
 | `npm run test:configured` | 5190、5192 | 显式配置服务地址，验证隐藏 Mock 入口及 503 恢复 |
 | `npm run test:playground` | 5190 | 离线事项、缓存过期、模拟流、主题与隐私开关 |
+| `npm run test:wot` | 5492 | [Wot UI X 组件场景](../docs/site/wot-plan.md)与 H5 触控示例，更新组件结果，运行 `npm run wot:inventory` 后同步清单 |
 | `npm run test:clean` | 5378 | 在临时目录安装纯净工程，验证页面生成、分包、OpenAPI 请求与构建 |
 | `npm run test:templates` | 5360、5370 | 检查指定模板的开发版和已构建的 H5 页面 |
 | `npm run test:performance` | 5190、5192 | 三个全新浏览器上下文，采集首页、列表、翻页、详情与返回耗时 |

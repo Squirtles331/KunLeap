@@ -1,10 +1,12 @@
 <script setup lang="ts">
-import { computed, shallowRef } from 'vue'
+import { computed, onUnmounted, shallowRef } from 'vue'
+import { onHide, onShow } from '@dcloudio/uni-app'
 import { demoEndpoint, demoError } from '../../../network/demo'
 import { useDemoSession } from '../../../stores/demo-session'
 
 type DemoLoginFormEmits = { authenticated: [] }
 type DemoLoginFormProps = { english: boolean }
+type ConfirmInput = { value: string }
 const props = defineProps<DemoLoginFormProps>()
 const emit = defineEmits<DemoLoginFormEmits>()
 // 仅 Mock 构建显示这两组公开样例，表单始终由用户手动填写。
@@ -21,6 +23,21 @@ const pending = shallowRef(false)
 const submitted = computed(() => pending.value || session.status === 'signing-in')
 const focused = shallowRef('')
 const passwordFocus = shallowRef(false)
+let active = true
+let submitTimer: number | null = null
+
+function cancelQueuedSubmit(): void {
+  if (submitTimer !== null) clearTimeout(submitTimer)
+  submitTimer = null
+}
+
+function deactivate(): void {
+  active = false
+  cancelQueuedSubmit()
+}
+onShow(() => { active = true })
+onHide(() => { deactivate() })
+onUnmounted(() => { deactivate() })
 
 function leave(field: string): void {
   if (focused.value === field) focused.value = ''
@@ -28,7 +45,7 @@ function leave(field: string): void {
 }
 
 async function submit(): Promise<void> {
-  if (submitted.value || demoEndpoint.length === 0) return
+  if (!active || submitted.value || demoEndpoint.length === 0) return
   const account = String(username.value).trim()
   const secret = String(password.value)
   if (account.length === 0 || secret.length === 0) {
@@ -40,8 +57,9 @@ async function submit(): Promise<void> {
   try {
     await session.signIn(account, secret)
     password.value = ''
-    emit('authenticated')
+    if (active) emit('authenticated')
   } catch (error) {
+    if (!active) return
     const failure = demoError(error)
     if (!props.english) {
       message.value = failure.message
@@ -63,6 +81,33 @@ async function submit(): Promise<void> {
   } finally {
     pending.value = false
   }
+}
+
+function nextField(detail: ConfirmInput): void {
+  username.value = detail.value
+  passwordFocus.value = true
+}
+
+function confirmPassword(detail: ConfirmInput): void {
+  if (!active || submitted.value) return
+  // Wot 的 confirm 带有键盘确认时的完整值，比节流后的 v-model 更及时。
+  cancelQueuedSubmit()
+  password.value = detail.value
+  void submit()
+}
+
+function clickSubmit(): void {
+  if (!active || submitted.value || submitTimer !== null) return
+  // #ifdef WEB
+  // H5 5.39 的普通输入最多节流 100 ms，失焦不会冲刷。等待最后一笔并合并双击。
+  submitTimer = setTimeout(() => {
+    submitTimer = null
+    void submit()
+  }, 110)
+  // #endif
+  // #ifndef WEB
+  void submit()
+  // #endif
 }
 </script>
 
@@ -91,7 +136,7 @@ async function submit(): Promise<void> {
         :disabled="submitted"
         confirm-type="next"
         @focus="focused = 'account'"
-        @confirm="passwordFocus = true"
+        @confirm="nextField"
         @blur="leave('account')"
       />
     </view>
@@ -107,7 +152,7 @@ async function submit(): Promise<void> {
         :focus="passwordFocus"
         @focus="focused = 'password'"
         @blur="leave('password')"
-        @confirm="submit"
+        @confirm="confirmPassword"
       />
     </view>
     <view v-if="message.length > 0" class="kl-signin__failure">
@@ -115,7 +160,7 @@ async function submit(): Promise<void> {
       <text class="kl-signin__note">{{ message }}</text>
     </view>
     <text v-if="session.storageWarning.length > 0" class="kl-signin__error">{{ english ? 'Local storage is unavailable' : session.storageWarning }}</text>
-    <wd-button :text="english ? 'Sign in' : '登录'" size="large" block :loading="pending" :disabled="submitted" @click="submit" />
+    <wd-button :text="english ? 'Sign in' : '登录'" size="large" block :loading="pending" :disabled="submitted" @click="clickSubmit" />
   </view>
   <view v-else class="kl-signin__offline">
     <wd-icon name="info-circle" :size="20" color="var(--kl-brand)" />

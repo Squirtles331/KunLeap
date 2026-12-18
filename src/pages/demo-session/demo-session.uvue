@@ -110,7 +110,7 @@ async function signOut(): Promise<void> {
         <text class="kl-session__title">{{ demoEnglish ? 'Demo session' : '演示会话' }}</text>
         <view class="kl-session__account">
           <view class="kl-session__identity">
-            <wd-icon name="/static/portrait.png" :size="56" />
+            <wd-avatar src="/static/portrait.png" :size="56" />
             <view class="kl-session__details">
               <text class="kl-session__label">{{ demoEnglish ? 'Account' : '当前账户' }}</text>
               <text class="kl-session__name">{{ session.user.name }}</text>

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { basename } from 'node:path'
-import { names } from './labels.ts'
+import { names } from '../../../tests/wot-lab/catalog.ts'
 
 const repository = 'https://gitee.com/songtonngxue/kun-lear'
 const version = JSON.parse(readFileSync(new URL('../../../package.json', import.meta.url), 'utf8')).version

@@ -8,7 +8,7 @@ const loadQA = createRequire(new URL('../e2e/playwright.config.ts', import.meta.
 const playwright: typeof import('../e2e/node_modules/playwright/index.js') = loadQA('playwright')
 const origin = process.argv[3]
 const lab = process.argv[2] ?? ''
-if (!lab || !origin || !/^http:\/\/127\.0\.0\.1:549[23]$/.test(origin))
+if (!lab || !origin || !/^http:\/\/127\.0\.0\.1:549[235]$/.test(origin))
 	throw new Error('Run npm run test:wot')
 const diagnostics = new Map<string, string[]>()
 const tags = Object.keys(examples).sort()
@@ -34,8 +34,19 @@ async function checkDirectory(context: Context) {
 	const errors: string[] = []
 	const page = await openPage(context, errors)
 	await page.goto(origin + '/#/', { waitUntil: 'domcontentloaded' })
-	await page.locator('.lab-index .wd-cell').last().waitFor()
-	if ((await page.locator('.lab-index .wd-cell').count()) !== tags.length) throw new Error('组件目录缺项')
+	const entries = page.locator('.lab-components .wd-cell')
+	await entries.last().waitFor()
+	if ((await entries.count()) !== tags.length) throw new Error('组件目录缺项')
+	if ((await page.locator('.lab-scenes .wd-cell').count()) !== 4) throw new Error('场景目录缺项')
+	await page.getByText('读书会报名', { exact: true }).click()
+	await page.locator('.lab-case .wd-form').waitFor()
+	await page.goBack()
+	const search = page.locator('.lab-index .wd-search input')
+	await search.fill('无此组件')
+	await page.getByText('没有匹配的组件').waitFor()
+	await search.fill('日期时间选择')
+	await page.getByText('wd-datetime-picker', { exact: true }).waitFor()
+	await search.fill('WD-BUTTON')
 	await page.getByText('wd-button', { exact: true }).first().click()
 	await page.locator('.lab-case .wd-button').waitFor()
 	await page.goBack()
@@ -65,6 +76,44 @@ async function check(tag: string, context: Context) {
 		if (sample.action) await page.locator(sample.action).first().click()
 		const proof = page.locator(selector).filter({ hasText: sample.text }).first()
 		await proof.waitFor({ state: 'visible' })
+		if (tag === 'wd-keyboard' || tag === 'wd-password-input') {
+			const key = async (text: string) =>
+				page.locator('.wd-keyboard').getByText(text, { exact: true }).first().tap()
+			for (const digit of '246819') await key(digit)
+			await page.getByText('演示码不匹配，请退格修改').waitFor()
+			await key('退格')
+			await page.getByText('已输入 5 位').waitFor()
+			await key('0')
+			await page.getByText('请到 8 号柜取件').waitFor()
+			evidence.push('错误取件码、退格修改、匹配演示柜号')
+		}
+		if (tag === 'wd-form' || tag === 'wd-form-item') {
+			const submit = page.locator('.wd-button').first()
+			await submit.click()
+			await page.getByText('请填写至少两个字的昵称').first().waitFor()
+			await proof.fill('小鹿')
+			await submit.click()
+			await page.getByText('小鹿，已预留读书会座位').waitFor()
+			evidence.push('空昵称拦截、报名成功')
+		}
+		if (['wd-loading', 'wd-loadmore', 'wd-skeleton'].includes(tag)) {
+			await page.getByText('正在恢复订单').waitFor()
+			await page.getByText('已加载全部订单').waitFor()
+			await page.getByText('柠檬茶', { exact: true }).waitFor()
+			evidence.push('模拟断线后重试、加载、追加订单')
+		}
+		if (['wd-pagination', 'wd-sort-button', 'wd-drop-menu', 'wd-drop-menu-item'].includes(tag)) {
+			const firstDrink = page.locator('.wd-cell').first()
+			await page.locator('.wd-pagination__nav').last().click()
+			await firstDrink.filter({ hasText: '柠檬茶' }).waitFor()
+			await page.locator('.wd-drop-menu__option').first().click()
+			await page.getByText('在售', { exact: true }).first().click()
+			await page.getByText('门店饮品 · 共 2 款').waitFor()
+			await firstDrink.filter({ hasText: '冰美式' }).waitFor()
+			await page.locator('.wd-sort-button').click()
+			await firstDrink.filter({ hasText: '柠檬茶' }).waitFor()
+			evidence.push('翻页、筛选在售、按价格排序')
+		}
 		if (sample.outcome)
 			await page.getByText(sample.outcome, { exact: true }).first().waitFor({ state: 'visible' })
 		await page.waitForTimeout(200)
