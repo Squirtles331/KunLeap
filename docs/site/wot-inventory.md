@@ -244,7 +244,7 @@
 
 ### wd-button
 
-- `src/components/WorkspaceOverview.uvue`　236、242、266、274、304、342
+- `src/components/WorkspaceOverview.uvue`　236、242、266、274、306、344
 - `src/pages/about/about.uvue`　60
 - `src/pages/demo-session/components/DemoFilePanel.uvue`　185、205、213、221、223
 - `src/pages/demo-session/demo-session.uvue`　127、137、141
@@ -308,7 +308,7 @@
 
 - `src/components/DashboardSummary.uvue`　37
 - `src/components/DevRouteExplorer.uvue`　116、124、141
-- `src/components/WorkspaceOverview.uvue`　230、252、260、294、301、312、322、326、330
+- `src/components/WorkspaceOverview.uvue`　230、252、260、294、303、314、324、328、332
 - `src/layouts/default.uvue`　102、111、115、117
 - `src/pages/about/about.uvue`　33、46
 - `src/pages/demo-session/components/DemoFilePanel.uvue`　176、208

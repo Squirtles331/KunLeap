@@ -10,15 +10,17 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
           node-version: 24.23.0
           cache: npm
-      - run: npm ci --strict-peer-deps
+      # DCloud 5.39 声明 libc=gnu，npm 在 Ubuntu 自动识别为 glibc，会跳过编译器。
+      - run: npm ci --strict-peer-deps --libc=gnu
+      - run: node -p "require.resolve('@dcloudio/uts-linux-x64-gnu')"
       - run: npm run qa:setup
       - run: npm run doctor
       - run: npm run check:security
@@ -36,7 +38,21 @@ jobs:
       - run: npm run test:configured
       - run: npm run test:playground
       - run: npm run test:clean
+        env:
+          npm_config_libc: gnu
       - if: ${{ !cancelled() }}
         run: npm run check
-      - if: ${{ !cancelled() }}
-        run: npm run check:deps
+
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24.23.0
+          cache: npm
+      - run: npm ci --strict-peer-deps --libc=gnu
+      - run: npm run check:deps

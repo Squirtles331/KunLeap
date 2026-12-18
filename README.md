@@ -32,7 +32,7 @@
 
 从 [GitHub](https://github.com/Squirtles331/KunLeap) 或 [Gitee](https://gitee.com/songtonngxue/kun-lear) 任选一个仓库克隆。以下命令使用 Gitee。
 
-推荐使用 **Node.js 24.15+（24.x）** 和 **npm 11**。用 HBuilderV-Alpha 或 VS Code 打开项目根目录。
+推荐使用 **Node.js 24.15+（24.x）** 和 **npm 11**。用 HBuilderV-Alpha 或 VS Code 打开项目根目录。Ubuntu 等 glibc Linux x64 系统请将 `npm ci` 换成 `npm ci --strict-peer-deps --libc=gnu`，详见[安装提示](docs/site/start.md#linux-x64-安装提示)。
 
 ```sh
 git clone https://gitee.com/songtonngxue/kun-lear.git

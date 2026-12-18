@@ -2,6 +2,15 @@
 
 本轮使用 Node 24.23.0 和 npm 11.21.3。锁中部分 uni-helper 插件要求 Node 24.x 至少 24.15.0。
 
+## Linux x64 安装提示
+
+Ubuntu 等使用 glibc 的 Linux x64 系统，请把下文及生成项目中的安装命令换成 `npm ci --strict-peer-deps --libc=gnu`。DCloud 5.39 把编译器的 libc 标成 `gnu`，默认安装可能跳过它。若提示 `Cannot find module '@dcloudio/uts-linux-x64-gnu'`，执行以下命令再重新构建。其他系统沿用默认安装命令。
+
+```sh
+npm ci --strict-peer-deps --libc=gnu
+node -p "require.resolve('@dcloudio/uts-linux-x64-gnu')"
+```
+
 ## 选择工作目录
 
 要直接体验完整仓库，请留在含 `package-lock.json` 的根目录。要单独开发新应用，先在源码根目录执行以下命令。

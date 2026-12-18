@@ -28,6 +28,8 @@ These screenshots show the H5 demo in Chrome using the local HTTP Mock. To switc
 
 ## Quick start
 
+On glibc-based Linux x64 systems such as Ubuntu, use `npm ci --strict-peer-deps --libc=gnu` in place of `npm ci` to install the matching DCloud UTS compiler.
+
 Use Node.js 24.15 or later in the 24.x line and npm 11. Open the repository in HBuilderV-Alpha or VS Code.
 
 ```sh

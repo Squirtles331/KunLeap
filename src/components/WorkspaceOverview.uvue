@@ -297,7 +297,9 @@ function files(): void { navigate('/pages/demo-session/demo-session') }
                 </view>
               </view>
               <wd-tag custom-class="kl-status" size="medium" variant="light"
-                :type="task.status === 'done' ? 'success' : (task.status === 'in_progress' ? 'lightblue' : 'warning')">{{ taskStatusLabel(task.status, english) }}</wd-tag>
+                :type="task.status === 'done' ? 'success' : (task.status === 'in_progress' ? 'lightblue' : 'warning')">
+                {{ taskStatusLabel(task.status, english) }}
+              </wd-tag>
               <view v-if="width >= 640" class="kl-task-arrow"><wd-icon name="right" color="#91a39f" :size="16" /></view>
             </view>
           </view>
