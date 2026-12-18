@@ -1,0 +1,120 @@
+<script setup lang="ts">
+import { getAppVersion } from '../../config/app'
+
+const version = getAppVersion()
+let name = 'KunLeap'
+// #ifdef WEB
+name = import.meta.env.KUNLEAP_APP_NAME
+const mode = import.meta.env.MODE
+// #endif
+
+function goHome(): void {
+  if (getCurrentPages().length > 1) {
+    uni.navigateBack()
+    return
+  }
+  uni.reLaunch({ url: '/pages/index/index' })
+}
+</script>
+
+<template>
+  <!-- #ifdef APP -->
+  <scroll-view style="flex: 1">
+  <!-- #endif -->
+  <view class="basic-about">
+    <view class="basic-about__main">
+      <text class="basic-about__title">关于应用</text>
+      <view class="basic-about__panel">
+        <view class="basic-about__header">
+          <!-- #ifdef WEB -->
+          <wd-icon name="/static/mark.svg" :size="54" />
+          <!-- #endif -->
+          <view class="basic-about__brand">
+            <text class="basic-about__name">{{ name }}</text>
+            <text class="basic-about__description">uni-app x 基础工程</text>
+          </view>
+        </view>
+        <view class="basic-about__details">
+          <wd-cell title="版本" :value="version" size="large" />
+          <wd-cell title="模板" value="Basic" size="large" border />
+          <!-- #ifdef WEB -->
+          <wd-cell title="当前环境" :value="mode" size="large" border />
+          <wd-cell title="运行平台" value="H5" size="large" border />
+          <!-- #endif -->
+          <wd-cell title="组件库" value="Wot UI X" size="large" border />
+        </view>
+      </view>
+      <wd-config-provider :theme-vars="{ primary6: '#087b68' }">
+        <wd-button text="返回首页" icon="arrow-left" size="large" block @click="goHome" />
+      </wd-config-provider>
+    </view>
+  </view>
+  <!-- #ifdef APP -->
+  </scroll-view>
+  <!-- #endif -->
+</template>
+
+<style>
+.basic-about {
+  min-height: 100%;
+  background-color: #f5f7f6;
+  padding-top: env(safe-area-inset-top);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.basic-about__main {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 624px;
+  margin: 0 auto;
+  padding: 32px 16px;
+}
+
+.basic-about__title {
+  margin-bottom: 20px;
+  font-size: 26px;
+  font-weight: bold;
+  color: #192f30;
+}
+
+.basic-about__panel {
+  border: 1px solid #dfe9e5;
+  border-radius: 18px;
+  overflow: hidden;
+  background-color: #ffffff;
+  margin-bottom: 20px;
+}
+
+.basic-about__header {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  padding: 24px 20px;
+  background-color: #e4f5eb;
+}
+
+.basic-about__brand {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  margin-left: 16px;
+}
+
+.basic-about__name {
+  font-size: 23px;
+  font-weight: bold;
+  color: #192f30;
+}
+
+.basic-about__description {
+  margin-top: 5px;
+  font-size: 14px;
+  color: #446c62;
+}
+
+.basic-about__details {
+  padding: 4px 0;
+}
+</style>

@@ -1,0 +1,29 @@
+<script setup lang="ts">
+import DefaultLayout from '../../layouts/default.uvue'
+// #ifdef WEB || APP-ANDROID || APP-IOS || MP-WEIXIN
+import { syncDemoNavigation } from '../../locale/demo-language'
+import { ref } from 'vue'
+import { onHide, onShow } from '@dcloudio/uni-app'
+import WorkspaceOverview from '../../components/WorkspaceOverview.uvue'
+const visible = ref(false)
+onShow(() => {
+  syncDemoNavigation('dashboard')
+  visible.value = true
+})
+onHide(() => { visible.value = false })
+// #endif
+</script>
+
+<template>
+  <!-- #ifdef APP -->
+  <scroll-view style="flex: 1">
+  <!-- #endif -->
+  <DefaultLayout section="home">
+    <!-- #ifdef WEB || APP-ANDROID || APP-IOS || MP-WEIXIN -->
+    <WorkspaceOverview :visible="visible" />
+    <!-- #endif -->
+  </DefaultLayout>
+  <!-- #ifdef APP -->
+  </scroll-view>
+  <!-- #endif -->
+</template>

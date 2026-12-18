@@ -1,0 +1,163 @@
+<script setup lang="ts">
+type PreferenceProps = {
+  theme: string
+  following: boolean
+  demoEnglish: boolean
+  showLanguage: boolean
+}
+type PreferenceEvents = {
+  changeTheme: []
+  followTheme: []
+  changeLanguage: []
+  about: []
+  playground: []
+}
+
+defineProps<PreferenceProps>()
+const emit = defineEmits<PreferenceEvents>()
+</script>
+
+<template>
+  <view class="kl-preferences">
+    <view
+      class="kl-hit"
+      role="switch"
+      :aria-label="demoEnglish ? 'Dark theme' : '深色主题'"
+      :aria-checked="theme === 'dark'"
+      tabindex="0"
+      @keydown.enter="emit('changeTheme')"
+      @keydown.space.prevent="emit('changeTheme')"
+    >
+      <wd-cell
+        :title="demoEnglish ? 'Theme' : '主题'"
+        :title-width="100"
+        size="large"
+        center
+        clickable
+        @click="emit('changeTheme')"
+      >
+        <template #prefix>
+          <view class="kl-preferences__icon">
+            <wd-icon :name="theme === 'dark' ? 'moon' : 'sun'" :size="19" color="var(--kl-brand)" />
+          </view>
+        </template>
+        <view class="kl-preferences__value">
+          <text class="kl-preferences__state">{{ theme === 'dark' ? (demoEnglish ? 'Dark' : '深色') : (demoEnglish ? 'Light' : '浅色') }}</text>
+          <view @click.stop>
+            <wd-switch :model-value="theme === 'dark'" :size="22" @update:model-value="emit('changeTheme')" />
+          </view>
+        </view>
+      </wd-cell>
+    </view>
+    <!-- #ifdef WEB -->
+    <view
+      class="kl-hit"
+      role="switch"
+      :aria-checked="following"
+      tabindex="0"
+      @keydown.enter="emit('followTheme')"
+      @keydown.space.prevent="emit('followTheme')"
+    >
+      <wd-cell
+        :title="demoEnglish ? 'Use browser theme' : '跟随浏览器主题'"
+        title-width="61%"
+        size="large"
+        border
+        center
+        clickable
+        @click="emit('followTheme')"
+      >
+        <template #prefix>
+          <view class="kl-preferences__icon">
+            <wd-icon name="desktop" :size="19" color="var(--kl-brand)" />
+          </view>
+        </template>
+        <view class="kl-preferences__value">
+          <text class="kl-preferences__state">{{ following ? (demoEnglish ? 'On' : '已开启') : (demoEnglish ? 'Off' : '已关闭') }}</text>
+          <view @click.stop>
+            <wd-switch :model-value="following" :size="22" @update:model-value="emit('followTheme')" />
+          </view>
+        </view>
+      </wd-cell>
+    </view>
+    <!-- #endif -->
+    <wd-cell
+      v-if="showLanguage"
+      :title="demoEnglish ? 'Language' : '语言'"
+      :title-width="demoEnglish ? 120 : 92"
+      size="large"
+      border
+      center
+      custom-style="padding: 6px 8px 6px 16px;"
+    >
+      <template #prefix>
+        <view class="kl-preferences__icon">
+          <wd-icon name="language" :size="19" color="var(--kl-brand)" />
+        </view>
+      </template>
+      <view class="kl-preferences__value">
+        <wd-button
+          :text="demoEnglish ? '切换到简体中文' : 'Switch to English'"
+          variant="text"
+          custom-style="padding: 0 8px;"
+          @click="emit('changeLanguage')"
+        />
+      </view>
+    </wd-cell>
+    <view class="kl-hit" role="button" tabindex="0" @keydown.enter="emit('playground')" @keydown.space.prevent="emit('playground')">
+      <wd-cell :title="demoEnglish ? 'Playground' : '框架演示'" title-width="85%" size="large" border center is-link @click="emit('playground')">
+        <template #prefix>
+          <view class="kl-preferences__icon">
+            <wd-icon name="code-square" :size="19" color="var(--kl-brand)" />
+          </view>
+        </template>
+      </wd-cell>
+    </view>
+    <view class="kl-hit" role="button" tabindex="0" @keydown.enter="emit('about')" @keydown.space.prevent="emit('about')">
+      <wd-cell :title="demoEnglish ? 'About' : '关于应用'" title-width="85%" size="large" border center is-link @click="emit('about')">
+        <template #prefix>
+          <view class="kl-preferences__icon">
+            <wd-icon name="info-circle" :size="19" color="var(--kl-brand)" />
+          </view>
+        </template>
+      </wd-cell>
+    </view>
+  </view>
+</template>
+
+<style>
+.kl-preferences {
+  display: flex;
+  flex-direction: column;
+  margin-top: 16px;
+  overflow: hidden;
+  background-color: var(--kl-panel);
+  border-radius: 16px;
+  border: 1px solid var(--kl-line);
+}
+
+.kl-preferences__icon {
+  display: flex;
+  flex-direction: row;
+  justify-content: center;
+  align-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+  margin-right: 10px;
+  background-color: var(--kl-tint);
+}
+
+.kl-preferences__value {
+  display: flex;
+  flex-direction: row;
+  justify-content: flex-end;
+  align-items: center;
+}
+
+.kl-preferences__state {
+  font-size: 14px;
+  color: var(--kl-muted);
+  margin-right: 8px;
+}
+</style>

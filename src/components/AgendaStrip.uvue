@@ -1,0 +1,60 @@
+<script setup lang="ts">
+import { computed } from 'vue'
+import { agendaDays } from '../types/task-date'
+
+type AgendaProps = {
+  today: Date
+  selected: string
+  english: boolean
+}
+type AgendaEmits = { change: [day: string] }
+const props = defineProps<AgendaProps>()
+const emit = defineEmits<AgendaEmits>()
+const week = computed(() => agendaDays(props.today, props.english))
+
+function select(day: string): void {
+  emit('change', day === props.selected ? '' : day)
+}
+</script>
+
+<template>
+  <view class="kl-week">
+    <view
+      v-for="(item, index) in week" :key="item.key"
+      class="kl-week-day" :class="{ 'kl-week-today': index === 0, 'kl-week-active': selected === item.key }"
+      role="button" tabindex="0" :aria-label="item.key" :aria-pressed="selected === item.key"
+      @click="select(item.key)" @keydown.enter="select(item.key)" @keydown.space.prevent="select(item.key)"
+    >
+      <text class="kl-week-label" :class="{ 'kl-week-now': index === 0, 'kl-week-white': selected === item.key }">{{ item.label }}</text>
+      <text class="kl-week-number" :class="{ 'kl-week-now': index === 0, 'kl-week-white': selected === item.key }">{{ item.day }}</text>
+    </view>
+  </view>
+</template>
+
+<style>
+.kl-week {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  margin: 4px 0 14px;
+}
+.kl-week-day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 62px;
+  width: 13.6%;
+  border-radius: 14px;
+  /* #ifdef WEB */
+  cursor: pointer;
+  /* #endif */
+}
+.kl-week-label { font-size: 12px; color: var(--kl-muted); line-height: 18px; }
+.kl-week-number { font-size: 18px; font-weight: 600; line-height: 25px; color: var(--kl-ink); margin-top: 3px; }
+.kl-week-today { background-color: var(--kl-tint); }
+.kl-week-now { color: var(--kl-brand); }
+.kl-week-active { background-color: #087b68; }
+.kl-week-white { color: #ffffff; }
+</style>

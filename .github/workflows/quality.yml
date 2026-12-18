@@ -1,0 +1,42 @@
+name: KunLeap quality
+on:
+  pull_request:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24.23.0
+          cache: npm
+      - run: npm ci --strict-peer-deps
+      - run: npm run qa:setup
+      - run: npm run doctor
+      - run: npm run check:security
+      - name: Build and verify Web and WeChat artifacts
+        shell: bash
+        run: |
+          set -euo pipefail
+          for platform in h5 mp-weixin; do
+            since=$(node -p 'Date.now()')
+            npm run "build:$platform" 2>&1 | tee "$RUNNER_TEMP/$platform.log"
+            npm run verify:builds -- "$platform" --since "$since" --local-scripts --log "$RUNNER_TEMP/$platform.log"
+          done
+      - run: npm run docs:build
+      - run: npm run test:h5
+      - run: npm run test:configured
+      - run: npm run test:playground
+      - run: npm run test:clean
+      - if: ${{ !cancelled() }}
+        run: npm run check
+      - if: ${{ !cancelled() }}
+        run: npm run check:deps

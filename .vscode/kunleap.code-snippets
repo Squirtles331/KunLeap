@@ -1,0 +1,56 @@
+{
+  "KunLeap · 页面骨架": {
+    "scope": "vue",
+    "prefix": "kl-page",
+    "body": [
+      "<script setup lang=\"ts\">",
+      "import { ref } from 'vue'",
+      "const title = ref('${1:新页面}')",
+      "</script>",
+      "",
+      "<template>",
+      "  <!-- #ifdef APP -->",
+      "  <scroll-view style=\"flex: 1\">",
+      "  <!-- #endif -->",
+      "  <view class=\"${2:page}\">",
+      "    <text>{{ title }}</text>",
+      "    $0",
+      "  </view>",
+      "  <!-- #ifdef APP -->",
+      "  </scroll-view>",
+      "  <!-- #endif -->",
+      "</template>",
+      "",
+      "<style>",
+      ".${2:page} { padding: 16px; }",
+      "</style>"
+    ],
+    "description": "在已注册的空页面中插入跨端骨架，新增页面优先运行 npm run generate"
+  },
+  "KunLeap · 应用内跳转": {
+    "scope": "vue,typescript",
+    "prefix": "kl-route",
+    "body": [
+      "navigate('${1:/pages/index/index}')$0"
+    ],
+    "description": "使用 config/navigation 导出的 navigate，Tab 页不带参数"
+  },
+  "KunLeap · 条件编译": {
+    "scope": "vue,typescript",
+    "prefix": "kl-platform",
+    "body": [
+      "// #ifdef ${1|WEB,APP,APP-ANDROID,APP-IOS,MP-WEIXIN|}",
+      "$0",
+      "// #endif"
+    ],
+    "description": "在 script 内限定目标平台"
+  },
+  "KunLeap · 主操作": {
+    "scope": "vue",
+    "prefix": "kl-action",
+    "body": [
+      "<wd-button text=\"${1:保存}\" :loading=\"${2:saving}\" :disabled=\"${2:saving}\" block @click=\"${3:save}\" />$0"
+    ],
+    "description": "使用 Wot UI X 的加载态及禁用态"
+  }
+}

@@ -1,0 +1,458 @@
+<script setup lang="ts">
+import { computed, nextTick, onMounted, onUnmounted, shallowRef } from 'vue'
+import { onHide, onShow } from '@dcloudio/uni-app'
+import DefaultLayout from '../../layouts/default.uvue'
+import { navigate } from '../../config/navigation'
+import { demoEnglish as english } from '../../locale/demo-language'
+import { useDemoSession } from '../../stores/demo-session'
+import { demoEndpoint, demoMock } from '../../network/demo'
+import PlaygroundDevice from './components/PlaygroundDevice.uvue'
+import PlaygroundRequests from './components/PlaygroundRequests.uvue'
+import PlaygroundStorage from './components/PlaygroundStorage.uvue'
+
+type HubEntry = {
+  target: string
+  icon: string
+  title: string
+  detail: string
+  keywords: string
+}
+type HubGroup = { id: string, title: string, items: HubEntry[] }
+type HubTab = { id: string, zh: string, en: string }
+type SearchInput = { value: string }
+
+const session = useDemoSession()
+const remote = demoEndpoint.length > 0
+const withFiles = remote && import.meta.env.KUNLEAP_SESSION_PAGE
+const persistent = import.meta.env.KUNLEAP_DEMO_PERSISTENCE
+const localized = import.meta.env.KUNLEAP_DEMO_LOCALE
+const panel = shallowRef('requests')
+const directory = shallowRef(false)
+const category = shallowRef('all')
+const keyword = shallowRef('')
+const focused = shallowRef(false)
+const visible = shallowRef(true)
+const wide = shallowRef(uni.getWindowInfo().windowWidth >= 840)
+const resize = (): void => { wide.value = uni.getWindowInfo().windowWidth >= 840 }
+onMounted(() => { uni.onWindowResize(resize) })
+onUnmounted(() => { uni.offWindowResize(resize) })
+onHide(() => { visible.value = false })
+onShow(() => { visible.value = true })
+
+let platform = ''
+// #ifdef WEB
+platform = 'H5 · VDOM'
+// #endif
+// #ifdef MP-WEIXIN
+platform = 'MP-WEIXIN'
+// #endif
+// #ifdef APP-ANDROID
+platform = 'Android'
+// #endif
+// #ifdef APP-IOS
+platform = 'iOS'
+// #endif
+
+const source = computed((): string => {
+  if (demoMock) return 'HTTP Mock'
+  if (remote) return english.value ? 'Configured API' : '已配置 API'
+  return english.value ? 'Local data' : '本机数据'
+})
+const role = computed((): string => {
+  if (session.user == null) return english.value ? 'Signed out' : '未登录'
+  if (session.canEdit) return english.value ? 'Editor' : '编辑者'
+  return english.value ? 'Read only' : '只读'
+})
+
+const demos: HubTab[] = [
+  { id: 'requests', zh: '请求', en: 'Requests' },
+  { id: 'cache', zh: '缓存', en: 'Cache' },
+  { id: 'device', zh: '设备', en: 'Device' },
+]
+const categories: HubTab[] = [
+  { id: 'all', zh: '全部', en: 'All' },
+  { id: 'demos', zh: '本页演示', en: 'Demos' },
+  { id: 'pages', zh: '应用页面', en: 'Pages' },
+]
+
+const panels = computed((): HubEntry[] => {
+  const en = english.value
+  let devices = en ? 'Window size, consent and image preview' : '窗口尺寸、授权与图片预览'
+  let deviceTerms = 'device privacy window permission preview 设备 隐私 窗口 同意 撤回 图片'
+  // #ifdef WEB || MP-WEIXIN
+  devices = en ? 'Window size, network type and consent' : '窗口尺寸、网络类型与隐私确认'
+  deviceTerms += ' network 网络'
+  // #endif
+  // #ifdef MP-WEIXIN
+  deviceTerms += ' scan qrcode 相机 扫码'
+  // #endif
+  const entries: HubEntry[] = [
+    {
+      target: 'requests', icon: 'send', title: en ? 'Requests & diagnostics' : '请求与诊断',
+      detail: en ? 'Task data, offline states and logs' : '读取事项、离线反馈与诊断日志',
+      keywords: '请求 事项 空数据 离线 日志 诊断 复制 requests tasks offline mock diagnostics logs',
+    },
+    {
+      target: 'cache', icon: 'storage', title: en ? 'Expiring cache' : '限时缓存',
+      detail: persistent ? (en ? 'Write, read or remove a 10-second key' : '写入、读取与移除 10 秒有效的键')
+        : (en ? 'Storage is off in this build' : '当前构建已关闭持久化'),
+      keywords: '缓存 本地存储 时间戳 过期 持久化 cache storage ttl timestamp',
+    },
+    {
+      target: 'device', icon: 'mobile', title: en ? 'Device & privacy' : '设备与隐私',
+      detail: devices, keywords: deviceTerms,
+    },
+  ]
+  if (demoMock) {
+    entries.push({
+      target: 'scenarios', icon: 'experiment', title: en ? 'HTTP mock scenarios' : 'HTTP Mock 场景',
+      detail: en ? 'Slow requests, timeouts and token refresh' : '慢请求、超时与令牌刷新',
+      keywords: '请求 空列表 异常 超时 取消 过期 令牌 401 503 requests timeout token cancel errors',
+    })
+    entries.push({
+      target: 'notice', icon: 'notification', title: en ? 'Public notice' : '公开公告',
+      detail: en ? '30-second cache and one retry on 503' : '缓存 30 秒，503 时重试一次',
+      keywords: '公开 公告 缓存 重试 503 notice cache retry',
+    })
+    // #ifdef WEB
+    entries.push({
+      target: 'http-stream', icon: 'cloud', title: en ? 'Local SSE · HTTP Mock' : '本机 SSE · HTTP Mock',
+      detail: en ? 'Receive live events, stop or retry' : '实时接收事件、停止与重试',
+      keywords: '流式 事件流 网络 分块 取消 stream streaming events retry',
+    })
+    // #endif
+  }
+  entries.push({
+    target: 'stream', icon: 'code', title: en ? 'Mock SSE stream' : 'SSE 模拟流',
+    detail: en ? 'Parse local event chunks and stop playback' : '本地分块解析、事件展示与停止',
+    keywords: '模拟流 分帧 事件 stream mock chunks events',
+  })
+  return entries
+})
+
+// 只列出当前模板和账户能进入的页面。搜索词不参与拼接导航地址。
+const pages = computed((): HubEntry[] => {
+  const en = english.value
+  const entries: HubEntry[] = [{
+    target: '/pages/tasks/tasks', icon: 'unordered-list', title: en ? 'Task list' : '事项列表',
+    detail: en ? 'Filter, paginate and open a task' : '条件筛选、分页与详情',
+    keywords: '列表 事项 搜索 筛选 分页 详情 list tasks search filters detail pagination',
+  }]
+  if (!remote || session.canEdit) {
+    entries.push({
+      target: '/subpackages/task/form', icon: 'edit', title: en ? 'New task form' : '新建表单',
+      detail: en ? 'Date picker and validation' : '日期选择与输入校验',
+      keywords: '新建 表单 分包 录入 日期 验证 新增 form subpackage validation date',
+    })
+  }
+  if (withFiles) {
+    entries.push({
+      target: '/pages/demo-session/demo-session', icon: 'folder', title: en ? 'Session and files' : '会话与文件传输',
+      detail: en ? 'Account, statistics and downloads' : '登录会话、统计与文件下载',
+      keywords: '登录 会话 账户 权限 角色 文件 传输 下载 login session files transfer account download'
+        + (session.canEdit ? ' 上传 upload' : ''),
+    })
+  }
+  entries.push({
+    target: '/pages/profile/profile', icon: 'skin', title: en ? 'Theme and preferences' : '主题与偏好',
+    detail: localized ? (en ? 'Appearance and language' : '外观与语言切换')
+      : (en ? 'Light and dark modes' : '浅色与深色模式'),
+    keywords: '个人中心 主题 偏好 暗色 深色 theme dark light profile settings' + (localized ? ' 中英文 语言 language locale i18n' : ''),
+  })
+  entries.push({
+    target: '/pages/about/about', icon: 'info-circle', title: en ? 'About this build' : '版本与构建信息',
+    detail: en ? 'Environment and feature flags' : '环境信息与功能开关',
+    keywords: '环境 版本 关于 构建 开关 配置 about version build config environment',
+  })
+  return entries
+})
+
+const groups = computed((): HubGroup[] => {
+  const result: HubGroup[] = []
+  const words = keyword.value.toLowerCase().trim().split(' ')
+  const match = (entry: HubEntry): boolean => {
+    const index = (entry.title + ' ' + entry.detail + ' ' + entry.keywords).toLowerCase()
+    return words.every(word => index.includes(word))
+  }
+  if (directory.value && category.value !== 'pages') {
+    const items = panels.value.filter(match)
+    if (items.length > 0) result.push({ id: 'demos', title: english.value ? 'Interactive demos' : '交互演示', items })
+  }
+  if (!directory.value || category.value !== 'demos') {
+    const items = directory.value ? pages.value.filter(match) : pages.value
+    if (items.length > 0) result.push({ id: 'pages', title: english.value ? 'Routes and examples' : '路由与示例', items })
+  }
+  return result
+})
+
+function clearSearch(): void {
+  keyword.value = ''
+  category.value = 'all'
+}
+
+function search(detail: SearchInput): void {
+  keyword.value = detail.value
+  directory.value = true
+}
+
+function showDemo(id: string): void {
+  clearSearch()
+  panel.value = id
+  directory.value = false
+}
+
+function openEntry(item: HubEntry): void {
+  const target = item.target
+  if (target.startsWith('/')) {
+    navigate(target)
+    return
+  }
+  if (target === 'cache' || target === 'device' || target === 'requests') {
+    showDemo(target)
+    return
+  }
+  showDemo('requests')
+  // Web 可以直接定位到请求面板内的操作区。切换示例不会自动发送请求或启动模拟流。
+  // #ifdef WEB
+  let selector = '.play-request__mock'
+  if (target === 'notice') selector = '.play-notice'
+  if (target === 'stream') selector = '.play-request__logs'
+  if (target === 'http-stream') selector = '.play-http-stream'
+  nextTick(() => {
+    if (visible.value && !directory.value && panel.value === 'requests') uni.pageScrollTo({ selector, duration: 0 })
+  })
+  // #endif
+}
+
+function goBack(): void {
+  const stack = getCurrentPages()
+  const previous = stack.length > 1 ? stack[stack.length - 2] : null
+  if (previous != null && previous.route !== 'pages/phase0-pages/phase0-pages') {
+    uni.navigateBack({ fail: () => { navigate('/pages/index/index') } })
+    return
+  }
+  navigate('/pages/index/index')
+}
+</script>
+
+<template>
+  <!-- #ifdef APP -->
+  <scroll-view style="flex: 1">
+  <!-- #endif -->
+  <DefaultLayout section="routes">
+    <view class="route-check">
+      <view class="route-check__header" :class="{ 'route-check__header-wide': wide }">
+        <view class="route-check__intro">
+          <text class="route-check__heading" :class="{ 'route-check__heading-wide': wide }">Framework Playground</text>
+          <view class="route-check__context">
+            <view class="route-check__fact">
+              <wd-icon :name="platform === 'H5 · VDOM' ? 'desktop' : 'mobile'" :size="16" color="var(--kl-muted)" />
+              <text class="route-check__fact-text">{{ platform }}</text>
+            </view>
+            <view class="route-check__fact">
+              <wd-icon :name="remote ? 'cloud' : 'storage'" :size="16" color="var(--kl-brand)" />
+              <text class="route-check__fact-text route-check__source">{{ source }}</text>
+            </view>
+            <view v-if="remote && visible" class="route-check__fact">
+              <wd-icon name="user" :size="16" color="var(--kl-muted)" />
+              <text class="route-check__fact-text">{{ role }}</text>
+            </view>
+          </view>
+        </view>
+        <view class="route-check__tools" :class="{ 'route-check__tools-wide': wide }">
+          <view class="route-check__search" :class="{ 'route-check__search-focus': focused }">
+            <wd-input
+              :model-value="keyword"
+              :placeholder="english ? 'Search demos' : '搜索能力或页面'"
+              prefix-icon="search-line"
+              confirm-type="search"
+              clearable
+              compact
+              @input="search"
+              @confirm="search"
+              @clear="clearSearch"
+              @focus="focused = true"
+              @blur="focused = false"
+            />
+          </view>
+          <wd-button
+            v-if="directory"
+            icon="arrow-left"
+            :text="english ? 'Back' : '返回示例'"
+            variant="plain"
+            custom-style="padding: 0 10px;"
+            @click="showDemo(panel)"
+          />
+          <wd-button
+            v-else
+            icon="apps"
+            :text="english ? 'Catalog' : '能力目录'"
+            variant="plain"
+            custom-style="padding: 0 10px;"
+            @click="directory = true"
+          />
+        </view>
+      </view>
+
+      <view v-if="directory" class="route-check__categories">
+        <view v-for="item in categories" :key="item.id" class="route-check__tab">
+          <wd-button
+            :text="english ? item.en : item.zh"
+            :variant="category === item.id ? 'base' : 'text'"
+            :aria-pressed="category === item.id"
+            custom-style="padding: 0;"
+            block
+            @click="category = item.id"
+          />
+        </view>
+      </view>
+      <view class="route-check__sections" :class="{ 'route-check__columns': wide }">
+        <view v-if="!directory" class="route-check__panel" :class="{ 'route-check__main': wide }">
+          <view class="route-check__tabs">
+            <view v-for="item in demos" :key="item.id" class="route-check__tab">
+              <wd-button
+                :text="english ? item.en : item.zh"
+                :variant="panel === item.id ? 'base' : 'text'"
+                :aria-pressed="panel === item.id"
+                custom-style="padding: 0;"
+                block
+                @click="showDemo(item.id)"
+              />
+            </view>
+          </view>
+          <view class="route-check__demo" :class="{ 'route-check__demo-wide': wide }">
+            <PlaygroundRequests v-if="visible && panel === 'requests'" :english="english" />
+            <PlaygroundStorage v-else-if="visible && panel === 'cache'" :english="english" />
+            <PlaygroundDevice v-else-if="panel === 'device'" :english="english" />
+          </view>
+        </view>
+        <view
+          v-for="(group, index) in groups"
+          :key="group.id"
+          class="route-check__panel"
+          :class="{
+            'route-check__side': wide && !directory,
+            'route-check__group-wide': wide && directory,
+            'route-check__offset': wide && index > 0,
+            'route-check__below': !wide && (index > 0 || !directory),
+          }"
+        >
+          <view class="route-check__group-title">
+            <text class="route-check__title">{{ group.title }}</text>
+            <text class="route-check__count">{{ group.items.length }}</text>
+          </view>
+          <view
+            v-for="item in group.items"
+            :key="item.target"
+            class="route-check__entry"
+            role="button"
+            tabindex="0"
+            @keydown.enter="openEntry(item)"
+          >
+            <wd-cell center is-link value-align="left" :border="false" @click="openEntry(item)">
+              <view class="route-check__row">
+                <view class="route-check__icon" :class="{ 'route-check__icon-demo': group.id === 'demos' }">
+                  <wd-icon :name="item.icon" :size="19" :color="group.id === 'demos' ? 'var(--kl-brand)' : 'var(--kl-caption)'" />
+                </view>
+                <view class="route-check__copy">
+                  <text class="route-check__name">{{ item.title }}</text>
+                  <text class="route-check__detail">{{ item.detail }}</text>
+                </view>
+              </view>
+            </wd-cell>
+          </view>
+        </view>
+        <view v-if="directory && groups.length === 0" class="route-check__panel route-check__empty">
+          <wd-empty :tip="english ? 'No matching demos' : '没有匹配的演示'"
+            icon="archive" :icon-size="32" custom-style="padding: 28px 16px;">
+            <template #bottom>
+              <wd-text :text="english ? 'Try a different keyword or category.' : '换个关键词或分类试试。'"
+                color="var(--kl-muted)" size="14px" custom-style="margin-top: 6px; text-align: center;" />
+              <wd-button :text="english ? 'Clear search' : '清空搜索'" variant="plain"
+                custom-style="margin-top: 16px;" @click="clearSearch" />
+            </template>
+          </wd-empty>
+        </view>
+      </view>
+      <view class="route-check__footer">
+        <!-- #ifdef WEB -->
+        <text class="route-check__note">{{ english ? 'H5 routing check' : 'Pages H5 验证页' }}</text>
+        <!-- #endif -->
+        <wd-button
+          :text="english ? 'Back to home' : '返回验证首页'"
+          icon="arrow-left"
+          variant="text"
+          custom-style="padding: 0;"
+          @click="goBack"
+        />
+      </view>
+    </view>
+  </DefaultLayout>
+  <!-- #ifdef APP -->
+  </scroll-view>
+  <!-- #endif -->
+</template>
+
+<style>
+.route-check { width: 100%; max-width: 1040px; margin: 0 auto; display: flex; flex-direction: column; }
+.route-check__header { display: flex; flex-direction: column; margin-bottom: 16px; }
+.route-check__header-wide { flex-direction: row; align-items: center; justify-content: space-between; margin-bottom: 24px; }
+.route-check__intro { display: flex; flex-direction: column; min-width: 0; }
+.route-check__heading { color: var(--kl-heading); font-size: 23px; line-height: 32px; font-weight: bold; }
+.route-check__heading-wide { font-size: 26px; line-height: 36px; }
+.route-check__context { display: flex; flex-direction: row; align-items: center; flex-wrap: wrap; margin-top: 5px; }
+.route-check__fact { display: flex; flex-direction: row; align-items: center; margin-right: 10px; }
+.route-check__fact-text { font-size: 13px; line-height: 22px; color: var(--kl-muted); margin-left: 5px; }
+.route-check__source { color: var(--kl-brand); font-weight: 600; }
+.route-check__tools { display: flex; flex-direction: row; align-items: center; margin-top: 14px; }
+.route-check__tools-wide { margin-top: 0; width: 400px; }
+.route-check__search {
+  flex: 1;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  min-width: 0;
+  height: 44px;
+  padding: 0 10px;
+  margin-right: 8px;
+  border: 1px solid var(--kl-line);
+  border-radius: 10px;
+  background-color: var(--kl-panel);
+  box-sizing: border-box;
+}
+.route-check__search-focus { border-color: var(--kl-brand); }
+.route-check__categories { display: flex; flex-direction: row; width: 100%; max-width: 420px; margin-bottom: 14px; }
+.route-check__sections { display: flex; flex-direction: column; }
+.route-check__columns { flex-direction: row; align-items: flex-start; }
+.route-check__panel {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border-radius: 16px;
+  border: 1px solid var(--kl-line);
+  background-color: var(--kl-panel);
+  overflow: hidden;
+}
+.route-check__main { flex: 1; }
+.route-check__side { width: 322px; margin-left: 18px; }
+.route-check__group-wide { flex: 1; }
+.route-check__offset { margin-left: 18px; }
+.route-check__below { margin-top: 16px; }
+.route-check__tabs { display: flex; flex-direction: row; padding: 6px; border-bottom: 1px solid var(--kl-line); }
+.route-check__tab { flex: 1; min-width: 0; }
+.route-check__demo { padding: 18px 16px; }
+.route-check__demo-wide { padding: 24px; }
+.route-check__group-title { display: flex; flex-direction: row; align-items: center; padding: 16px; }
+.route-check__title { color: var(--kl-ink); font-size: 17px; line-height: 24px; font-weight: bold; }
+.route-check__count { margin-left: 9px; padding: 0 8px; font-size: 13px; line-height: 22px; border-radius: 11px; color: var(--kl-brand); background-color: var(--kl-tint); }
+.route-check__entry { border-top: 1px solid var(--kl-line); }
+.route-check__row { display: flex; flex-direction: row; align-items: center; padding: 3px 0; }
+.route-check__icon { width: 36px; height: 36px; flex-shrink: 0; border-radius: 10px; align-items: center; justify-content: center; display: flex; background-color: var(--kl-faint); }
+.route-check__icon-demo { background-color: var(--kl-tint); }
+.route-check__copy { flex: 1; display: flex; flex-direction: column; min-width: 0; margin-left: 12px; }
+.route-check__name { color: var(--kl-ink); font-size: 16px; line-height: 23px; font-weight: 600; }
+.route-check__detail { color: var(--kl-muted); font-size: 13px; line-height: 20px; margin-top: 3px; }
+.route-check__empty { width: 100%; }
+.route-check__footer { display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; margin-top: 14px; }
+.route-check__note { color: var(--kl-muted); font-size: 13px; line-height: 20px; }
+</style>

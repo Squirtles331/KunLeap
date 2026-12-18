@@ -1,0 +1,13 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "allowImportingTsExtensions": true,
+    "erasableSyntaxOnly": true,
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "lib": ["ESNext"],
+    "types": ["node"]
+  },
+  "include": ["scripts/**/*.ts", "tests/unit/**/*.ts", "tests/fixtures/**/*.ts"],
+  "exclude": ["tests/fixtures/uni-use-scope.ts", "tests/fixtures/cli-probe/.scratch"]
+}

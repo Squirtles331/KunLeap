@@ -1,0 +1,362 @@
+<script setup lang="ts">
+import DefaultLayout from '../../layouts/default.uvue'
+// #ifdef WEB || APP-ANDROID || APP-IOS || MP-WEIXIN
+import { navigate } from '../../config/navigation'
+import { shallowRef } from 'vue'
+import { onShow } from '@dcloudio/uni-app'
+import { useDemoSession } from '../../stores/demo-session'
+import ProfilePreferences from './components/ProfilePreferences.uvue'
+import { demoEnglish, demoLocaleEnabled, syncDemoNavigation } from '../../locale/demo-language.ts'
+
+const session = useDemoSession()
+const hasApi = import.meta.env.KUNLEAP_API_BASE_URL.length > 0
+const persistent = import.meta.env.KUNLEAP_DEMO_PERSISTENCE
+const showRole = import.meta.env.KUNLEAP_SESSION_PAGE
+const restoring = shallowRef(true)
+const confirming = shallowRef(false)
+const signingOut = shallowRef(false)
+
+onShow(async () => {
+  syncDemoNavigation('profile')
+  restoring.value = true
+  await session.restore()
+  restoring.value = false
+})
+
+function openLogin(): void {
+  navigate('/pages/login/login?target=profile')
+}
+
+function openSession(): void {
+  if (showRole && session.user !== null) navigate('/pages/demo-session/demo-session')
+}
+
+function openAbout(): void {
+  navigate('/pages/about/about')
+}
+
+function openPlayground(): void {
+  navigate('/pages/phase0-pages/phase0-pages')
+}
+
+function changeTheme(): void {
+  session.setTheme(session.theme === 'dark' ? 'light' : 'dark')
+}
+
+function changeLanguage(): void {
+  session.setLanguage(!demoEnglish.value)
+  syncDemoNavigation('profile')
+}
+
+async function confirmSignOut(): Promise<void> {
+  if (signingOut.value) return
+  confirming.value = false
+  signingOut.value = true
+  try {
+    await session.signOut()
+  } catch {
+    uni.showToast({
+      title: demoEnglish.value ? 'Signed out locally. The server did not confirm sign-out.' : '本地会话已清除，服务端退出未确认',
+      icon: 'none',
+    })
+  } finally {
+    signingOut.value = false
+    uni.reLaunch({ url: '/pages/login/login?target=profile' })
+  }
+}
+// #endif
+</script>
+
+<template>
+  <!-- #ifdef WEB || APP-ANDROID || APP-IOS || MP-WEIXIN -->
+  <!-- #ifdef APP -->
+  <scroll-view style="flex: 1">
+  <!-- #endif -->
+  <DefaultLayout section="profile">
+    <view class="kl-profile-wrap">
+      <view class="demo-profile">
+        <text class="kl-profile__heading">{{ demoEnglish ? 'Profile' : '个人中心' }}</text>
+        <view v-if="restoring" class="kl-profile__loader">
+          <wd-loading />
+        </view>
+        <view v-else>
+          <view class="kl-profile__account">
+            <view class="kl-profile__cover">
+              <wd-img width="100%" height="100%" src="/static/coast.png" mode="aspectFill" :show-loading="false" />
+              <view v-if="session.theme === 'dark'" class="kl-profile__shade" />
+            </view>
+            <view class="kl-profile__identity">
+              <view class="kl-profile__portrait">
+                <wd-icon name="/static/portrait.png" :size="64" />
+              </view>
+              <view class="kl-profile__details">
+                <text v-if="session.user != null" class="kl-profile__name">{{ session.user.name }}</text>
+                <text v-else-if="hasApi" class="kl-profile__name">{{ demoEnglish ? 'Sign in to continue' : '请先登录' }}</text>
+                <text v-else class="kl-profile__name">{{ demoEnglish ? 'Local preview' : '本地预览' }}</text>
+                <text v-if="session.user != null && showRole" class="kl-profile__role">
+                  {{ session.canEdit ? (demoEnglish ? 'Editor' : '编辑者') : (demoEnglish ? 'Read only' : '只读用户') }}
+                </text>
+                <text v-else-if="session.user != null" class="kl-profile__hint">{{ demoEnglish ? 'Signed in' : '已登录' }}</text>
+                <text v-else-if="hasApi" class="kl-profile__hint">{{ demoEnglish ? 'Sign in to view your tasks.' : '登录后可查看工作台和事项。' }}</text>
+                <text v-else-if="persistent" class="kl-profile__hint">{{ demoEnglish ? 'Tasks and preferences are saved on this device.' : '事项与偏好设置保存在本机。' }}</text>
+                <text v-else class="kl-profile__hint">{{ demoEnglish ? 'Tasks and preferences reset when you reload.' : '事项与偏好仅本次访问有效，刷新后重置。' }}</text>
+              </view>
+            </view>
+            <view v-if="session.storageWarning.length > 0" class="kl-profile__warning">
+              <wd-icon name="info-circle" :size="18" color="var(--kl-brand)" />
+              <text class="kl-profile__notice">{{ demoEnglish ? 'Local storage is unavailable' : session.storageWarning }}</text>
+            </view>
+            <view v-if="hasApi && session.user == null && !signingOut" class="kl-profile__action">
+              <wd-button :text="demoEnglish ? 'Go to sign-in' : '前往登录'" size="large" block @click="openLogin" />
+            </view>
+            <view
+              v-if="showRole && session.user != null"
+              class="kl-hit"
+              tabindex="0"
+              role="button"
+              @keydown.enter="openSession"
+              @keydown.space.prevent="openSession"
+            >
+              <wd-cell
+                :title="demoEnglish ? 'Account and statistics' : '账户与统计'"
+                title-width="85%"
+                size="large"
+                border
+                center
+                is-link
+                @click="openSession"
+              >
+                <template #prefix>
+                  <view class="kl-profile__stats-icon">
+                    <wd-icon name="dashboard" :size="19" color="var(--kl-brand)" />
+                  </view>
+                </template>
+              </wd-cell>
+            </view>
+          </view>
+          <ProfilePreferences
+            :theme="session.theme"
+            :following="session.following"
+            :demo-english="demoEnglish"
+            :show-language="demoLocaleEnabled"
+            @follow-theme="session.followTheme(!session.following)"
+            @playground="openPlayground"
+            @change-theme="changeTheme"
+            @change-language="changeLanguage"
+            @about="openAbout"
+          />
+          <view v-if="session.user != null || signingOut" class="kl-profile__signout">
+            <wd-button
+              :text="demoEnglish ? 'Sign out' : '退出登录'"
+              type="danger"
+              variant="text"
+              block
+              size="large"
+              :loading="signingOut"
+              :disabled="confirming || signingOut"
+              @click="confirming = true"
+            />
+          </view>
+        </view>
+        <wd-popup v-model="confirming" round :close-on-click-modal="false">
+          <view class="kl-profile__dialog">
+            <text class="kl-profile__dialog-title">{{ demoEnglish ? 'Sign out?' : '退出当前账户？' }}</text>
+            <text class="kl-profile__hint">{{ demoEnglish ? 'Sign out and sign in again to view tasks' : '退出后需要重新登录才能查看事项' }}</text>
+            <view class="kl-profile__dialog-actions">
+              <view class="kl-profile__cancel">
+                <wd-button :text="demoEnglish ? 'Cancel' : '取消'" variant="plain" block @click="confirming = false" />
+              </view>
+              <view class="kl-profile__confirm">
+                <wd-button :text="demoEnglish ? 'Sign out' : '确认退出'" type="danger" block @click="confirmSignOut" />
+              </view>
+            </view>
+          </view>
+        </wd-popup>
+      </view>
+    </view>
+  </DefaultLayout>
+  <!-- #ifdef APP -->
+  </scroll-view>
+  <!-- #endif -->
+  <!-- #endif -->
+</template>
+
+<style>
+.kl-profile-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.demo-profile {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 640px;
+}
+
+.kl-profile__heading {
+  display: flex;
+  font-size: 26px;
+  font-weight: bold;
+  color: var(--kl-ink);
+  margin-bottom: 16px;
+}
+
+.kl-profile__loader {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 40px 0;
+}
+
+.kl-profile__account {
+  position: relative;
+  overflow: hidden;
+  background-color: var(--kl-panel);
+  border-radius: 16px;
+  border: 1px solid var(--kl-line);
+}
+
+.kl-profile__cover {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 76px;
+  background-color: var(--kl-tint);
+}
+
+
+.kl-profile__shade {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background-color: rgba(10, 43, 43, 0.56);
+}
+
+.kl-profile__identity {
+  position: relative;
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  padding: 56px 16px 16px;
+}
+
+.kl-profile__portrait {
+  display: flex;
+  flex-shrink: 0;
+  overflow: hidden;
+  border-radius: 36px;
+  padding: 4px;
+  background-color: var(--kl-panel);
+}
+
+.kl-profile__details {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  flex: 1;
+  min-width: 0;
+  margin-left: 12px;
+  padding-top: 30px;
+}
+
+.kl-profile__name {
+  color: var(--kl-ink);
+  width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 20px;
+  font-weight: bold;
+}
+
+.kl-profile__role {
+  margin-top: 7px;
+  border-radius: 10px;
+  padding: 3px 10px;
+  font-size: 13px;
+  color: var(--kl-brand);
+  background-color: var(--kl-tint);
+}
+
+.kl-profile__hint {
+  margin-top: 6px;
+  font-size: 14px;
+  line-height: 22px;
+  color: var(--kl-muted);
+}
+
+.kl-profile__warning {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  margin: 0 16px 16px;
+  padding: 12px;
+  border-radius: 12px;
+  background-color: var(--kl-tint);
+}
+
+.kl-profile__notice {
+  flex: 1;
+  margin-left: 8px;
+  font-size: 14px;
+  color: var(--kl-ink);
+}
+
+.kl-profile__action {
+  margin: 0 16px 16px;
+}
+
+.kl-profile__stats-icon {
+  display: flex;
+  flex-direction: row;
+  justify-content: center;
+  align-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+  margin-right: 10px;
+  background-color: var(--kl-tint);
+}
+
+.kl-profile__signout {
+  margin-top: 16px;
+  border-radius: 16px;
+  border: 1px solid var(--kl-line);
+  background-color: var(--kl-panel);
+}
+
+.kl-profile__dialog {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: 284px;
+  padding: 22px 18px 18px;
+  background-color: var(--kl-panel);
+}
+
+.kl-profile__dialog-title {
+  font-size: 19px;
+  color: var(--kl-ink);
+  font-weight: bold;
+}
+
+.kl-profile__dialog-actions {
+  display: flex;
+  flex-direction: row;
+  margin-top: 22px;
+}
+
+.kl-profile__cancel {
+  flex: 1;
+  margin-right: 12px;
+}
+
+.kl-profile__confirm {
+  flex: 1;
+}
+</style>

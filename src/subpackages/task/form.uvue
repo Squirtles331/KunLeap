@@ -1,0 +1,288 @@
+<script setup lang="ts">
+// #ifdef WEB || APP-ANDROID || APP-IOS || MP-WEIXIN
+import { computed, shallowRef, watch } from 'vue'
+import { onHide, onLoad, onShow, onUnload } from '@dcloudio/uni-app'
+import DefaultLayout from '../../layouts/default.uvue'
+import { navigate } from '../../config/navigation'
+import { isTaskDate } from '../../types/task-date'
+import { isTaskId } from '../../api/demo-response'
+import { createDemoTask, getDemoTask, updateDemoTask } from '../../api/demo-tasks'
+import { demoEndpoint, demoError } from '../../network/demo'
+import { useDemoSession } from '../../stores/demo-session'
+import type { TaskInput } from '../../types/demo-task'
+import TaskEditor from './components/TaskEditor.uvue'
+import { demoEnglish, demoErrorText } from '../../locale/demo-language'
+
+const session = useDemoSession()
+const localMode = demoEndpoint.length === 0
+const taskId = shallowRef('')
+const pageTitle = computed((): string => taskId.value.length > 0
+  ? (demoEnglish.value ? 'Edit task' : '编辑事项')
+  : (demoEnglish.value ? 'New task' : '新建事项'))
+const draft = shallowRef<TaskInput | null>(null)
+const ownerId = shallowRef('')
+const canUseDraft = computed((): boolean => localMode || (session.canEdit && session.user?.id === ownerId.value))
+const loading = shallowRef(false)
+const submitting = shallowRef(false)
+const loadError = shallowRef('')
+const submitError = shallowRef('')
+const retryable = shallowRef(false)
+const savedId = shallowRef('')
+let requestedDay = ''
+let disposed = false
+let visible = false
+let loadVersion = 0
+let navigating = false
+
+function goBack(): void {
+  if (!visible || submitting.value || navigating) return
+  if (getCurrentPages().length > 1) {
+    uni.navigateBack()
+    return
+  }
+  navigate('/pages/tasks/tasks')
+}
+
+function openLogin(): void {
+  if (!visible || navigating) return
+  if (draft.value !== null) {
+    // 保留表单页实例，不把草稿或账号写入路由、缓存或全局状态。
+    navigate('/pages/login/login?target=resume-form')
+    return
+  }
+  const version = ++loadVersion
+  loading.value = true
+  uni.redirectTo({
+    url: '/pages/login/login?target=form' + (taskId.value.length > 0 ? '&id=' + encodeURIComponent(taskId.value) : (requestedDay.length > 0 ? '&day=' + requestedDay : '')),
+    fail: () => {
+      if (version !== loadVersion) return
+      loading.value = false
+      loadError.value = demoEnglish.value ? 'Could not open the sign-in page' : '暂时无法打开登录页'
+      retryable.value = true
+    },
+  })
+}
+
+function checkAccess(): boolean {
+  if (localMode) return true
+  if (session.user === null) {
+    openLogin()
+    return false
+  }
+  if (session.canEdit) return true
+  loadError.value = demoEnglish.value ? 'You do not have permission to edit tasks' : '当前账户没有操作权限'
+  return false
+}
+
+async function loadForm(): Promise<void> {
+  if (!visible || loading.value || draft.value !== null) return
+  const version = ++loadVersion
+  loading.value = true
+  loadError.value = ''
+  retryable.value = false
+  try {
+    await session.restore()
+    if (version !== loadVersion || !checkAccess()) return
+    ownerId.value = session.user?.id ?? ''
+    if (taskId.value.length === 0) {
+      draft.value = { title: '', description: '', dueDate: requestedDay, status: 'pending', priority: 'normal' }
+      return
+    }
+    const task = await getDemoTask(taskId.value)
+    if (version !== loadVersion || !checkAccess()) return
+    if (!canUseDraft.value) {
+      loadError.value = demoEnglish.value ? 'Account changed. Please reload the task.' : '账号已变更，请重新读取事项'
+      retryable.value = true
+      return
+    }
+    draft.value = {
+      title: task.title, description: task.description, dueDate: task.dueDate,
+      status: task.status, priority: task.priority,
+    }
+  } catch (error) {
+    if (version !== loadVersion || !checkAccess()) return
+    const failure = demoError(error)
+    loadError.value = failure.kind === 'NOT_FOUND'
+      ? (demoEnglish.value ? 'Task not found' : '事项不存在')
+      : demoErrorText(failure.kind, failure.message, demoEnglish.value)
+    retryable.value = failure.kind !== 'NOT_FOUND' && failure.status !== 403
+  } finally {
+    if (version === loadVersion) loading.value = false
+  }
+}
+
+function remember(input: TaskInput): void {
+  if (draft.value !== null && canUseDraft.value) draft.value = input
+}
+
+// 提交成功后只允许查看结果。即使应用切到后台或跳转失败，也不重复写入。
+function showSavedTask(): void {
+  if (!visible || navigating || savedId.value.length === 0 || !canUseDraft.value) return
+  navigating = true
+  const fail = (): void => { navigating = false }
+  const pages = getCurrentPages()
+  const previous = pages.length > 1 ? pages[pages.length - 2] : null
+  if (taskId.value.length > 0 && previous != null && previous.route === 'subpackages/task/detail') {
+    uni.navigateBack({ delta: 1, fail })
+    return
+  }
+  uni.redirectTo({ url: '/subpackages/task/detail?id=' + encodeURIComponent(savedId.value), fail })
+}
+
+async function save(input: TaskInput): Promise<void> {
+  if (!visible || submitting.value || savedId.value.length > 0 || draft.value === null || !canUseDraft.value) return
+  submitting.value = true
+  submitError.value = ''
+  try {
+    const saved = taskId.value.length > 0
+      ? await updateDemoTask(taskId.value, input)
+      : await createDemoTask(input)
+    if (disposed || draft.value === null) return
+    savedId.value = saved.id
+    showSavedTask()
+  } catch (error) {
+    if (!disposed && canUseDraft.value) {
+      const failure = demoError(error)
+      submitError.value = demoErrorText(failure.kind, failure.message, demoEnglish.value)
+    }
+  } finally {
+    if (!disposed) submitting.value = false
+  }
+}
+
+watch(() => session.user, user => {
+  if (localMode || draft.value === null) return
+  if (user === null) {
+    submitError.value = ''
+  } else if (!canUseDraft.value) {
+    draft.value = null
+    savedId.value = ''
+    loadError.value = demoEnglish.value ? 'Account or edit permission changed. Draft discarded.' : '账号或编辑权限已变更，草稿已清除'
+  }
+})
+
+function leavePage(): void {
+  visible = false
+  loadVersion++
+  loading.value = false
+}
+
+onLoad((options) => {
+  const id = options?.id
+  if (id != null && (typeof id !== 'string' || !isTaskId(id))) {
+    loadError.value = demoEnglish.value ? 'Invalid task ID' : '事项编号无效'
+    return
+  }
+  taskId.value = id ?? ''
+  const day = options?.day
+  if (taskId.value.length === 0 && typeof day === 'string' && isTaskDate(day)) requestedDay = day
+})
+onShow(async (): Promise<void> => {
+  visible = true
+  uni.setNavigationBarTitle({ title: pageTitle.value })
+  if (savedId.value.length > 0) showSavedTask()
+  else if (draft.value === null && loadError.value.length === 0) await loadForm()
+})
+onHide(() => { leavePage() })
+onUnload(() => {
+  disposed = true
+  leavePage()
+  draft.value = null
+})
+// #endif
+</script>
+
+<template>
+  <!-- #ifdef WEB || APP-ANDROID || APP-IOS || MP-WEIXIN -->
+  <!-- #ifdef APP -->
+  <scroll-view style="flex: 1">
+  <!-- #endif -->
+  <DefaultLayout section="form">
+    <view class="form-page">
+      <view class="task-form__heading">
+        <text class="task-form__title">{{ pageTitle }}</text>
+        <wd-button
+          icon="arrow-left"
+          variant="text"
+          :text="demoEnglish ? 'Back' : '返回'"
+          :disabled="submitting"
+          @click="goBack"
+        />
+      </view>
+      <TaskEditor
+        v-if="draft !== null && canUseDraft && savedId.length === 0"
+        :initial="draft"
+        :busy="submitting"
+        :failure="submitError"
+        :english="demoEnglish"
+        @change="remember"
+        @save="save"
+        @cancel="goBack"
+      />
+      <view v-else class="task-form__state">
+        <wd-loading v-if="loading" :text="demoEnglish ? 'Preparing the form' : '正在准备表单'" custom-style="padding: 30px 0;" />
+        <wd-empty v-else-if="loadError.length > 0" :tip="loadError"
+          icon="exclamation-circle" :icon-size="32" custom-style="padding: 28px 16px;">
+          <template #bottom>
+            <wd-button v-if="retryable" :text="demoEnglish ? 'Retry' : '重试'" variant="plain"
+              custom-style="margin-top: 16px;" @click="loadForm" />
+          </template>
+        </wd-empty>
+        <wd-empty v-else-if="draft !== null && !canUseDraft" :tip="demoEnglish ? 'Session expired' : '登录已失效'"
+          icon="exclamation-circle" :icon-size="32" custom-style="padding: 28px 16px;">
+          <template #bottom>
+            <wd-text :text="demoEnglish ? 'This draft stays on this page only. Sign in with the same account and save it manually.' : '草稿仅保留在本页，请使用原账号登录后再手动保存。'"
+              color="var(--kl-muted)" size="14px" custom-style="margin-top: 6px; text-align: center;" />
+            <wd-button :text="demoEnglish ? 'Sign in again' : '重新登录'" variant="plain"
+              custom-style="margin-top: 16px;" @click="openLogin" />
+          </template>
+        </wd-empty>
+        <wd-empty v-else-if="savedId.length > 0" :tip="demoEnglish ? 'Task saved' : '事项已保存'"
+          icon="archive" :icon-size="32" custom-style="padding: 28px 16px;">
+          <template #bottom>
+            <wd-button :text="demoEnglish ? 'View task' : '查看事项'" variant="plain"
+              custom-style="margin-top: 16px;" @click="showSavedTask" />
+          </template>
+        </wd-empty>
+      </view>
+    </view>
+  </DefaultLayout>
+  <!-- #ifdef APP -->
+  </scroll-view>
+  <!-- #endif -->
+  <!-- #endif -->
+</template>
+
+<style>
+.form-page {
+  display: flex;
+  flex-direction: column;
+  align-self: center;
+  width: 100%;
+  max-width: 700px;
+  margin: 0 auto;
+}
+.task-form__heading {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+}
+.task-form__title {
+  font-size: 25px;
+  font-weight: bold;
+  line-height: 36px;
+  color: var(--kl-ink);
+}
+.task-form__state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0 16px;
+  background-color: var(--kl-panel);
+  border: 1px solid var(--kl-line);
+  border-radius: 18px;
+}
+</style>

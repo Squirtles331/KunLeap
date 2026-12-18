@@ -1,0 +1,103 @@
+{
+  "easycom": {
+    "autoscan": true,
+    "custom": {
+      "^wd-key$": "@wot-ui/x/components/wd-keyboard/key/wd-key.vue",
+      "^wd-table-header$": "@wot-ui/x/components/wd-table/header.vue",
+      "^wd-rich-text-(node|run|media|table)$": "@wot-ui/x/components/wd-rich-text/render/wd-rich-text-$1.vue",
+      "^wd-(.*)": "@wot-ui/x/components/wd-$1/wd-$1.vue"
+    }
+  },
+  "globalStyle": {
+    "navigationStyle": "custom",
+    "navigationBarTextStyle": "black",
+    "navigationBarTitleText": "KunLeap"
+  },
+  "pages": [
+    {
+      "path": "pages/index/index"
+    },
+    {
+      "path": "pages/about/about",
+      "style": { "navigationBarTitleText": "关于应用" }
+    },
+    {
+      "path": "pages/phase0-pages/phase0-pages",
+      "style": { "navigationBarTitleText": "框架演示" }
+    },
+    {
+      "path": "pages/login/login",
+      "style": {
+        "navigationBarTitleText": "演示登录"
+      }
+    },
+    {
+      "path": "pages/dashboard/dashboard",
+      "style": {
+        "navigationBarTitleText": "工作台"
+      }
+    },
+    {
+      "path": "pages/tasks/tasks",
+      "style": {
+        "enablePullDownRefresh": true,
+        "navigationBarTitleText": "事项"
+      }
+    },
+    {
+      "path": "pages/profile/profile",
+      "style": {
+        "navigationBarTitleText": "个人中心"
+      }
+    }
+  ],
+  "tabBar": {
+    "color": "#71827f",
+    "selectedColor": "#087b68",
+    "backgroundColor": "#ffffff",
+    "borderStyle": "white",
+    "height": "56px",
+    "fontSize": "12px",
+    "iconWidth": "24px",
+    "spacing": "3px",
+    "list": [
+      {
+        "pagePath": "pages/index/index",
+        "text": "工作台",
+        "iconPath": "static/tabbar/home.png",
+        "selectedIconPath": "static/tabbar/home-active.png"
+      },
+      {
+        "pagePath": "pages/tasks/tasks",
+        "text": "事项",
+        "iconPath": "static/tabbar/tasks.png",
+        "selectedIconPath": "static/tabbar/tasks-active.png"
+      },
+      {
+        "pagePath": "pages/profile/profile",
+        "text": "个人中心",
+        "iconPath": "static/tabbar/profile.png",
+        "selectedIconPath": "static/tabbar/profile-active.png"
+      }
+    ]
+  },
+  "subPackages": [
+    {
+      "root": "subpackages/task",
+      "pages": [
+        {
+          "path": "detail",
+          "style": {
+            "navigationBarTitleText": "事项详情"
+          }
+        },
+        {
+          "path": "form",
+          "style": {
+            "navigationBarTitleText": "事项表单"
+          }
+        }
+      ]
+    }
+  ]
+}

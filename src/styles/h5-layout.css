@@ -1,0 +1,7 @@
+/* 关闭 UnoCSS 时保留 Web 入口和配置页的行布局。 */
+.h5-info-row {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+}

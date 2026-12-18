@@ -1,0 +1,179 @@
+<script setup lang="ts">
+import DefaultLayout from '../../layouts/default.uvue'
+// #ifdef WEB || APP-ANDROID || APP-IOS || MP-WEIXIN
+import { onHide, onLoad, onShow, onUnload } from '@dcloudio/uni-app'
+import { onMounted, onUnmounted, shallowRef } from 'vue'
+import DemoLoginForm from './components/DemoLoginForm.uvue'
+import { useDemoSession } from '../../stores/demo-session'
+import { demoEnglish, syncDemoNavigation } from '../../locale/demo-language.ts'
+import { resolveLoginDestination } from './target'
+
+const session = useDemoSession()
+const brand = import.meta.env.KUNLEAP_APP_NAME.replace(/ (开发|测试)$/, '')
+const windowInfo = uni.getWindowInfo()
+const wide = shallowRef(windowInfo.windowWidth >= 840)
+const height = shallowRef(windowInfo.windowHeight)
+const resize = (): void => {
+  const current = uni.getWindowInfo()
+  wide.value = current.windowWidth >= 840
+  height.value = current.windowHeight
+}
+onMounted(() => { uni.onWindowResize(resize) })
+onUnmounted(() => { uni.offWindowResize(resize) })
+const restoring = shallowRef(true)
+const authenticated = shallowRef(false)
+let destination = resolveLoginDestination(null, null)
+let resumeForm = false
+let active = true
+let navigating = false
+
+onUnload(() => {
+  active = false
+})
+
+function navigationFailed(): void {
+  navigating = false
+  if (active) uni.showToast({ title: demoEnglish.value ? 'Could not open the requested page' : '暂时无法打开目标页面', icon: 'none' })
+}
+
+function openTarget(): void {
+  if (!active || navigating || session.user === null) return
+  authenticated.value = true
+  navigating = true
+  // 只返回真实存在的前一张表单。直接打开、页面刷新等场景回到事项列表。
+  if (resumeForm) {
+    const pages = getCurrentPages()
+    const previous = pages.length > 1 ? pages[pages.length - 2] : null
+    if (previous != null && previous.route === 'subpackages/task/form') {
+      uni.navigateBack({ delta: 1, fail: () => { navigationFailed() } })
+      return
+    }
+  }
+  const options = { url: destination.url, fail: () => { navigationFailed() } }
+  if (destination.tab) {
+    uni.switchTab(options)
+    return
+  }
+  uni.redirectTo(options)
+}
+
+onLoad(async (options) => {
+  syncDemoNavigation('login')
+  resumeForm = options?.target === 'resume-form'
+  destination = resolveLoginDestination(options?.target ?? null, options?.id ?? null, options?.day ?? null)
+  await session.restore()
+  restoring.value = false
+  if (session.user !== null) openTarget()
+})
+onHide(() => { active = false })
+onShow(() => {
+  active = true
+  if (!restoring.value && session.user !== null) openTarget()
+})
+// #endif
+</script>
+
+<template>
+  <!-- #ifdef WEB || APP-ANDROID || APP-IOS || MP-WEIXIN -->
+  <!-- #ifdef APP -->
+  <scroll-view style="flex: 1">
+  <!-- #endif -->
+  <DefaultLayout section="login">
+    <view class="login" :class="{ 'kl-login-wide': wide }" :style="{ minHeight: height + 'px' }">
+      <view class="kl-login__panel" :class="{ 'kl-login__split': wide }">
+        <view class="kl-login__scene" :class="{ 'kl-login__scene-wide': wide }">
+          <wd-img src="/static/coast.png" mode="scaleToFill" :show-loading="false"
+            :width="wide ? 1070 : 590" :height="wide ? 233 : 129"
+            custom-style="position: absolute; bottom: 0; right: 0;" />
+          <view v-if="session.theme === 'dark'" class="kl-login__shade" />
+          <view class="kl-login__brand">
+            <wd-icon name="/static/mark.png" :size="36" />
+            <text class="kl-login__name">{{ brand }}</text>
+          </view>
+          <text v-if="wide" class="kl-login__welcome">{{ demoEnglish ? 'Welcome back' : '欢迎回来' }}</text>
+          <text v-if="wide" class="kl-login__intro">{{ demoEnglish ? 'Pick up where you left off.' : '登录后，继续处理你的事项。' }}</text>
+        </view>
+        <view class="kl-login__body" :class="{ 'kl-login__body-wide': wide }">
+          <text class="kl-login__title">{{ demoEnglish ? 'Sign in' : '账号登录' }}</text>
+          <view v-if="restoring" class="kl-login__loading">
+            <wd-loading />
+            <text class="kl-login__intro">{{ demoEnglish ? 'Checking your session' : '正在确认登录状态' }}</text>
+          </view>
+          <wd-button v-else-if="authenticated" :text="demoEnglish ? 'Continue' : '继续'" block size="large" @click="openTarget" />
+          <DemoLoginForm v-else :english="demoEnglish" @authenticated="openTarget" />
+        </view>
+      </view>
+    </view>
+  </DefaultLayout>
+  <!-- #ifdef APP -->
+  </scroll-view>
+  <!-- #endif -->
+  <!-- #endif -->
+</template>
+
+<style>
+.login {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  box-sizing: border-box;
+  background-color: var(--kl-panel);
+}
+.kl-login-wide {
+  justify-content: center;
+  padding: 32px;
+  background-color: var(--kl-canvas);
+}
+.kl-login__panel {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  background-color: var(--kl-panel);
+}
+.kl-login__split {
+  max-width: 930px;
+  min-height: 550px;
+  flex-direction: row;
+  border: 1px solid var(--kl-line);
+  border-radius: 24px;
+  overflow: hidden;
+}
+.kl-login__scene {
+  position: relative;
+  overflow: hidden;
+  height: 168px;
+  padding: 24px;
+  box-sizing: border-box;
+  background-color: #e4f5eb;
+}
+.kl-login__scene-wide { flex: 1; height: auto; padding: 44px 34px; }
+.kl-login__shade {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  background-color: rgba(10, 43, 43, 0.76);
+}
+.kl-login__brand { position: relative; display: flex; flex-direction: row; align-items: center; }
+.kl-login__name { flex-shrink: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; margin-left: 9px; font-size: 23px; font-weight: bold; color: var(--kl-heading); }
+.kl-login__welcome { position: relative; margin-top: 76px; font-weight: bold; font-size: 32px; color: var(--kl-heading); }
+.kl-login__body {
+  align-self: center;
+  width: 100%;
+  max-width: 480px;
+  padding: 26px 24px 36px;
+  box-sizing: border-box;
+}
+.kl-login__body-wide { width: 440px; padding: 44px 42px; }
+.kl-login__title {
+  margin-bottom: 20px;
+  font-size: 26px;
+  line-height: 36px;
+  font-weight: bold;
+  color: var(--kl-ink);
+}
+.kl-login__intro { position: relative; margin-top: 10px; font-size: 16px; line-height: 24px; color: var(--kl-caption); }
+.kl-login__loading { display: flex; flex-direction: column; align-items: center; padding: 28px 0; }
+</style>

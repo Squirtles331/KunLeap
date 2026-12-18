@@ -1,0 +1,12 @@
+{
+    "typescript.tsdk": "node_modules/typescript/lib",
+    "files.associations": {
+        "*.uvue": "vue",
+        "*.uts": "typescript"
+    },
+    "search.exclude": {
+        "**/.cache/**": true,
+        "**/dist/**": true,
+        "**/unpackage/**": true
+    }
+}

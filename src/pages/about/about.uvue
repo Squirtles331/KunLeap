@@ -1,0 +1,84 @@
+<script setup lang="ts">
+import { ref } from 'vue'
+import DefaultLayout from '../../layouts/default.uvue'
+import { getAppVersion } from '../../config/app'
+import { demoEnglish as english } from '../../locale/demo-language'
+
+const version = getAppVersion()
+const expanded = ref(false)
+let appName = 'KunLeap'
+// #ifdef WEB || APP-ANDROID || APP-IOS || MP-WEIXIN
+appName = import.meta.env.KUNLEAP_APP_NAME
+const environment = import.meta.env.MODE
+const apiBaseUrl = import.meta.env.KUNLEAP_API_BASE_URL
+const unoCSS = import.meta.env.KUNLEAP_UNOCSS
+const platformFiles = import.meta.env.KUNLEAP_PLATFORM_FILES
+const uniUse = import.meta.env.KUNLEAP_UNI_USE
+const locale = import.meta.env.KUNLEAP_DEMO_LOCALE
+const persistence = import.meta.env.KUNLEAP_DEMO_PERSISTENCE
+// #endif
+
+function goBack(): void {
+  uni.reLaunch({ url: '/pages/index/index' })
+}
+</script>
+
+<template>
+  <!-- #ifdef APP -->
+  <scroll-view style="flex: 1">
+  <!-- #endif -->
+  <DefaultLayout section="about">
+    <view class="about-page">
+      <view class="kl-about-header">
+        <wd-icon name="/static/mark.png" :size="70" />
+        <text class="kl-about-title">{{ (english ? 'About ' : '关于 ') + appName.replace(/ (开发|测试)$/, '') }}</text>
+        <text class="kl-about-summary">{{ english ? 'Your tasks, at your pace.' : '把待办记下来，把时间留给重要的事。' }}</text>
+      </view>
+      <view class="kl-about-info">
+        <wd-cell-group>
+          <wd-cell :title="english ? 'Application' : '应用名称'" :value="appName" />
+          <wd-cell :title="english ? 'Version' : '版本'" :value="version" />
+          <!-- #ifdef WEB || APP-ANDROID || APP-IOS || MP-WEIXIN -->
+          <wd-cell :title="english ? 'Workspace' : '工作空间'" :value="apiBaseUrl ? (english ? 'Demo service' : '演示服务') : (english ? 'Local preview' : '本地预览')" />
+          <wd-cell :title="english ? 'Preferences' : '偏好设置'" :value="persistence ? (english ? 'Local storage' : '本地存储') : (english ? 'Memory only' : '仅内存')" />
+          <wd-cell :title="english ? 'Languages' : '界面语言'" :value="locale ? '中文 / English' : '简体中文'" />
+          <wd-cell clickable :title="english ? 'Build details' : '构建详情'" @click="expanded = !expanded">
+            <wd-icon :name="expanded ? 'up' : 'down'" :size="16" color="var(--kl-muted)" />
+          </wd-cell>
+          <template v-if="expanded">
+            <wd-cell :title="english ? 'Environment' : '环境'" :value="environment" />
+            <wd-cell layout="vertical" :title="english ? 'API endpoint' : 'API 地址'" :value="apiBaseUrl.length > 0 ? apiBaseUrl : (english ? 'Not configured' : '未配置')" />
+            <wd-cell :title="english ? 'Target' : '开发目标'" value="uni-app x Vapor" />
+            <wd-cell :title="english ? 'Layout' : '布局样式'" :value="unoCSS ? 'UnoCSS Mini' : 'CSS'" />
+            <wd-cell :title="english ? 'Task module' : '事项模块'" :value="platformFiles ? 'platform.h5.ts' : 'platform.ts'" />
+            <wd-cell :title="english ? 'Request cleanup' : '请求清理'" :value="uniUse ? 'uni-use' : 'Vue'" />
+          </template>
+          <!-- #endif -->
+        </wd-cell-group>
+      </view>
+      <view class="about-page__back">
+        <wd-button :text="english ? 'Back to home' : '返回首页'" variant="plain" block @click="goBack" />
+      </view>
+    </view>
+  </DefaultLayout>
+  <!-- #ifdef APP -->
+  </scroll-view>
+  <!-- #endif -->
+</template>
+
+<style>
+.about-page {
+  width: 100%;
+  max-width: 560px;
+  align-self: center;
+  margin: 0 auto;
+  padding-top: 12px;
+}
+.kl-about-header { display: flex; flex-direction: column; align-items: center; padding: 20px 0 30px; }
+.kl-about-title { color: var(--kl-ink); font-size: 26px; font-weight: 700; margin-top: 16px; }
+.kl-about-summary { color: var(--kl-muted); font-size: 14px; margin-top: 10px; }
+.kl-about-info { border-radius: 18px; background-color: var(--kl-panel); overflow: hidden; border: 1px solid var(--kl-line); padding: 8px; }
+.about-page__back {
+  padding: 20px 0;
+}
+</style>

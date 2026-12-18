@@ -1,0 +1,268 @@
+<script setup lang="ts">
+import DefaultLayout from '../../layouts/default.uvue'
+import { onHide, onPageScroll, onPullDownRefresh, onReachBottom, onShow, onUnload } from '@dcloudio/uni-app'
+import { computed, nextTick, onMounted, onUnmounted, shallowRef, watch } from 'vue'
+import { navigate } from '../../config/navigation'
+import { demoEndpoint, demoMock } from '../../network/demo'
+import { takeTaskSelection } from '../../stores/task-selection'
+import { useDemoSession } from '../../stores/demo-session'
+import type { TaskQuery } from '../../types/demo-task'
+import TaskFilters from './TaskFilters.uvue'
+import TaskResults from './TaskResults.uvue'
+import { useTaskList } from './useTaskList'
+import { demoEnglish, syncDemoNavigation } from '../../locale/demo-language'
+
+const session = useDemoSession()
+const local = demoEndpoint.length === 0
+const canEdit = computed((): boolean => local || session.canEdit)
+const active = shallowRef(false)
+const filters = shallowRef<TaskQuery>({})
+const filtered = computed((): boolean => filters.value.keyword != null || filters.value.status != null || filters.value.priority != null ||
+  filters.value.dueDate != null || filters.value.dueFrom != null || filters.value.dueTo != null || filters.value.undated != null)
+const compact = shallowRef(uni.getWindowInfo().windowWidth < 680)
+const resize = (): void => { compact.value = uni.getWindowInfo().windowWidth < 680 }
+onMounted(() => { uni.onWindowResize(resize) })
+onUnmounted(() => { uni.offWindowResize(resize) })
+const loginFailed = shallowRef(false)
+let redirecting = false
+let visibility = 0
+let scrollTop = 0
+let pulling = false
+let searchVersion = 0
+
+function showLogin(): void {
+  if (local || redirecting) return
+  redirecting = true
+  loginFailed.value = false
+  uni.reLaunch({
+    url: '/pages/login/login?target=tasks',
+    fail: () => {
+      redirecting = false
+      loginFailed.value = true
+    },
+  })
+}
+
+const { items, error, loading, total, hasMore, cancel, refresh, resume, more, retry } = useTaskList((): void => { showLogin() })
+
+// 刷新令牌在断网或服务异常时也可能失效，不能只根据列表请求的 HTTP 状态判断。
+watch(() => session.user, user => {
+  if (active.value && user === null) showLogin()
+})
+
+function trackScroll(top: number): void {
+  if (active.value) scrollTop = Math.max(0, top)
+}
+
+// App 页面的滚动内容由 scroll-view 承载，不能通过 pageScrollTo 定位。
+// #ifdef APP
+const appOffset = shallowRef(0)
+// #endif
+// #ifndef APP
+onPageScroll(event => { trackScroll(event.scrollTop) })
+// #endif
+
+function finishPull(): void {
+  if (!pulling) return
+  pulling = false
+  uni.stopPullDownRefresh()
+}
+
+onPullDownRefresh(async () => {
+  if (pulling) return
+  pulling = true
+  const opened = visibility
+  try {
+    if (active.value && !loading.value) await refresh()
+  } finally {
+    // API 作用于栈顶页面，离开后延迟到本页再次显示时收起。
+    if (opened === visibility) finishPull()
+  }
+})
+
+onShow(async () => {
+  finishPull()
+  syncDemoNavigation('tasks')
+  visibility++
+  const opened = visibility
+  const search = searchVersion
+  const previousTop = scrollTop
+  if (!local) {
+    await session.restore()
+    if (opened !== visibility) return
+    if (session.user === null) {
+      showLogin()
+      return
+    }
+  }
+  active.value = true
+  const selection = takeTaskSelection()
+  if (selection != null) {
+    applySearch(selection)
+    // #ifndef APP
+    uni.pageScrollTo({ scrollTop: 0, duration: 0 })
+    // #endif
+  } else if (previousTop > 0) {
+    await resume()
+    await nextTick()
+    if (opened === visibility && search === searchVersion && !redirecting && items.value.length > 0) {
+      // #ifdef APP
+      appOffset.value = previousTop
+      // #endif
+      // #ifndef APP
+      uni.pageScrollTo({ scrollTop: previousTop, duration: 0 })
+      // #endif
+    }
+  } else {
+    await refresh()
+  }
+})
+
+function stopLoading(): void {
+  active.value = false
+  visibility++
+  cancel()
+  // #ifdef APP
+  appOffset.value = 0
+  // #endif
+}
+
+onHide((): void => { stopLoading() })
+onUnload((): void => { stopLoading() })
+
+function applySearch(query: TaskQuery): void {
+  if (!active.value) return
+  searchVersion++
+  scrollTop = 0
+  filters.value = query
+  // #ifdef APP
+  appOffset.value = 0
+  // #endif
+  void refresh(query)
+}
+
+function loadNextPage(): void {
+  if (active.value) void more()
+}
+
+// App 使用独立滚动容器，其他平台由页面滚动触发分页。
+// #ifndef APP
+onReachBottom(() => { loadNextPage() })
+// #endif
+
+function openTask(id: string): void {
+  if (active.value) navigate('/subpackages/task/detail?id=' + encodeURIComponent(id))
+}
+
+function newTask(): void {
+  if (!active.value || !canEdit.value) return
+  const day = filters.value.dueDate
+  navigate('/subpackages/task/form' + (day != null ? '?day=' + day : ''))
+}
+
+function handleEmptyAction(): void {
+  if (filtered.value) {
+    applySearch({})
+  } else {
+    newTask()
+  }
+}
+</script>
+
+<template>
+  <!-- #ifdef APP -->
+  <scroll-view style="flex: 1" :scroll-top="appOffset" @scroll="trackScroll($event.detail.scrollTop)" @scrolltolower="loadNextPage">
+  <!-- #endif -->
+  <DefaultLayout section="tasks">
+    <view v-if="local || session.user !== null" class="tasks">
+      <view class="tasks-heading">
+        <view class="tasks-heading-copy">
+          <text class="tasks-title">{{ demoEnglish ? 'Tasks' : '事项列表' }}</text>
+          <text v-if="total > 0" class="tasks-count">{{ total }}</text>
+        </view>
+        <wd-button v-if="canEdit" icon="plus" :text="demoEnglish ? 'New task' : '新建事项'" @click="newTask" />
+      </view>
+      <view class="tasks-panel">
+        <TaskFilters :dates-enabled="local || demoMock" :english="demoEnglish" :active="active" :compact="compact" :filters="filters" @apply="applySearch" />
+        <TaskResults
+          :items="items"
+          :loading="loading"
+          :error="error"
+          :has-more="hasMore"
+          :english="demoEnglish"
+          :compact="compact"
+          :filtered="filtered"
+          :editable="canEdit"
+          @open="openTask"
+          @retry="retry"
+          @more="loadNextPage"
+          @empty-action="handleEmptyAction"
+        />
+      </view>
+    </view>
+    <wd-empty v-else-if="loginFailed" :tip="demoEnglish ? 'Could not open sign-in' : '暂时无法打开登录页'"
+      icon="exclamation-circle" :icon-size="32" custom-style="padding: 28px 16px;">
+      <template #bottom>
+        <wd-button :text="demoEnglish ? 'Retry' : '重试'" variant="plain"
+          custom-style="margin-top: 16px;" @click="showLogin" />
+      </template>
+    </wd-empty>
+    <wd-loading v-else :text="demoEnglish ? 'Checking sign-in' : '正在确认登录状态'" custom-style="padding: 30px 0;" />
+  </DefaultLayout>
+  <!-- #ifdef APP -->
+  </scroll-view>
+  <!-- #endif -->
+</template>
+
+<style>
+.tasks {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 760px;
+  margin: 0 auto;
+}
+
+.tasks-heading {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+
+.tasks-heading-copy {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  margin-right: 8px;
+}
+
+.tasks-title {
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 36px;
+  color: var(--kl-ink);
+}
+
+.tasks-count {
+  margin-left: 10px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 22px;
+  padding: 0 9px;
+  border-radius: 12px;
+  background-color: var(--kl-tint);
+  color: var(--kl-brand);
+}
+
+.tasks-panel {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--kl-line);
+  border-radius: 16px;
+  background-color: var(--kl-panel);
+}
+</style>

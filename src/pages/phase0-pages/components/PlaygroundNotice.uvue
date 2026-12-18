@@ -1,0 +1,77 @@
+<script setup lang="ts">
+import { computed, onUnmounted, shallowRef } from 'vue'
+import { demoEndpoint, demoMock } from '../../../network/demo'
+import { createService } from '../../../network/client'
+import { createNoticeReader } from '../public-notice'
+import type { NoticeData, NoticeResponse, NoticeResult } from '../public-notice'
+
+type NoticeProps = { english: boolean }
+const props = defineProps<NoticeProps>()
+const result = shallowRef<NoticeResult | null>(null)
+const busy = shallowRef(false)
+const failed = shallowRef(false)
+let disposed = false
+
+// 使用独立实例，公开公告不经过会话刷新，也不附带业务登录凭据。
+const service = createService(demoEndpoint + '/demo/v1/public', 3000)
+const reader = createNoticeReader(async (): Promise<NoticeResponse> => {
+  if (!demoMock || disposed) throw new Error('NOTICE_UNAVAILABLE')
+  const response = await service.request<NoticeData>({
+    method: 'GET',
+    url: '/notice',
+    validateStatus: (status: number): boolean => status === 200 || status === 503,
+  })
+  return { status: response.status ?? 0, data: response.data ?? null }
+}, (): number => Date.now())
+
+const source = computed((): string => {
+  if (result.value?.source === 'cache') return props.english ? 'Memory cache' : '内存缓存'
+  if (result.value?.source === 'retry') return props.english ? 'Retried once' : '重试一次成功'
+  return props.english ? 'Network' : '网络读取'
+})
+
+async function load(refresh: boolean): Promise<void> {
+  if (disposed || busy.value) return
+  failed.value = false
+  busy.value = true
+  try {
+    const notice = await reader.read(refresh)
+    if (!disposed) result.value = notice
+  } catch {
+    if (!disposed) {
+      result.value = null
+      failed.value = true
+    }
+  } finally {
+    if (!disposed) busy.value = false
+  }
+}
+
+onUnmounted(() => {
+  disposed = true
+  reader.clear()
+})
+</script>
+
+<template>
+  <view class="play-notice">
+    <text class="play-notice__title">{{ english ? 'Public notice · Mock' : '公开公告 · Mock' }}</text>
+    <text class="play-notice__copy">{{ english ? 'No sign-in required. Cached in this panel for 30 seconds. Only a 503 gets one retry.' : '无需登录，本面板缓存 30 秒。仅在服务返回 503 时重试一次。' }}</text>
+    <view class="play-notice__row">
+      <wd-button size="small" variant="soft" :text="english ? 'Read notice' : '读取公告'" :disabled="busy" @click="load(false)" />
+      <wd-button size="small" variant="plain" :text="english ? 'Refresh notice' : '刷新公告'" :disabled="busy" @click="load(true)" />
+    </view>
+    <text v-if="busy" class="play-notice__copy">{{ english ? 'Loading…' : '正在读取公告…' }}</text>
+    <text v-else-if="failed" class="play-notice__error">{{ english ? 'Unable to load notice. Try refreshing.' : '未能读取公告，请重新刷新。' }}</text>
+    <text v-else-if="result != null" class="play-notice__result">{{ result.text }} · {{ source }}</text>
+  </view>
+</template>
+
+<style>
+.play-notice { border-top: 1px solid var(--kl-line); margin-top: 20px; padding-top: 20px; }
+.play-notice__title { color: var(--kl-ink); font-weight: bold; font-size: 17px; }
+.play-notice__copy { color: var(--kl-muted); font-size: 14px; line-height: 21px; margin: 8px 0 14px; }
+.play-notice__row { display: flex; flex-direction: row; flex-wrap: wrap; justify-content: space-around; }
+.play-notice__result { color: var(--kl-brand); margin-top: 12px; font-size: 14px; }
+.play-notice__error { color: var(--kl-alert); margin-top: 12px; font-size: 14px; }
+</style>

@@ -1,0 +1,180 @@
+<script setup lang="ts">
+import { computed, onUnmounted, shallowRef } from 'vue'
+import { deviceNoticeText, deviceNoticeVersion, updateDeviceNotice } from '../privacy'
+import type { DeviceNoticeStore } from '../privacy'
+
+type DeviceProps = { english: boolean }
+const props = defineProps<DeviceProps>()
+const metrics = shallowRef('')
+const network = shallowRef('')
+const busy = shallowRef(false)
+const notice = shallowRef('')
+const expanded = shallowRef(false)
+const persistent = import.meta.env.KUNLEAP_DEMO_PERSISTENCE
+const storage: DeviceNoticeStore | null = persistent ? {
+  read: (key: string): string => {
+    const value = uni.getStorageSync(key)
+    return typeof value === 'string' ? value : ''
+  },
+  write: (key: string, version: string): void => { uni.setStorageSync(key, version) },
+  remove: (key: string): void => { uni.removeStorageSync(key) },
+} : null
+const confirmation = shallowRef(updateDeviceNotice(storage, 'load'))
+const confirmationText = computed((): string => {
+  const en = props.english
+  switch (confirmation.value) {
+    case 'changed': return en ? 'The notice has changed. Please confirm again.' : '说明版本已更新，需重新确认。'
+    case 'saved': return en ? 'Confirmed. Checks still require a tap.' : '已确认。每次检测仍需手动点击。'
+    case 'temporary': return en ? 'Confirmed for this panel only.' : '已确认，仅在当前面板有效。'
+    case 'withdrawn': return en ? 'Consent withdrawn. Results cleared.' : '已撤回同意并清除检测结果。'
+    case 'read-error': return en ? 'Could not read your saved choice.' : '无法读取本机记录，请重新确认。'
+    case 'write-error': return en ? 'Could not save your choice. This check only.' : '无法保存确认记录，仅本次检测有效。'
+    case 'remove-error': return en ? 'Results cleared. Could not remove the record. Retry below.' : '结果已清除，未能删除本机记录，请重试。'
+    default:
+      if (!persistent) return en ? 'Storage is off. Confirmation lasts only in this panel.' : '持久化已关闭，确认仅在当前面板有效。'
+      return en ? 'Only the notice version is saved on this device.' : '确认后仅在本机保存说明版本号。'
+  }
+})
+let revision = 0
+let platform = ''
+// #ifdef WEB
+platform = 'Web / H5'
+// #endif
+// #ifdef MP-WEIXIN
+platform = 'MP-WEIXIN'
+// #endif
+// #ifdef APP-ANDROID
+platform = 'Android'
+// #endif
+// #ifdef APP-IOS
+platform = 'iOS'
+// #endif
+onUnmounted(() => { revision++ })
+
+function forget(): void {
+  revision++
+  metrics.value = ''
+  network.value = ''
+  notice.value = ''
+  busy.value = false
+}
+
+function withdraw(): void {
+  forget()
+  confirmation.value = updateDeviceNotice(storage, 'withdraw')
+}
+
+function inspect(): void {
+  if (busy.value) return
+  forget()
+  confirmation.value = updateDeviceNotice(storage, 'confirm')
+  try {
+    const info = uni.getWindowInfo()
+    metrics.value = info.windowWidth.toString() + ' × ' + info.windowHeight.toString() + ' px'
+    // App 默认未安装网络类型模块，保留窗口检测且不触发模块调用。
+    // #ifdef WEB || MP-WEIXIN
+    busy.value = true
+    const current = revision
+    uni.getNetworkType({
+      success: (result) => {
+        if (current === revision) network.value = result.networkType
+      },
+      fail: () => {
+        if (current === revision) notice.value = props.english ? 'Network type unavailable' : '无法读取网络类型'
+      },
+      complete: () => {
+        if (current === revision) busy.value = false
+      },
+    })
+    // #endif
+  } catch {
+    busy.value = false
+    notice.value = props.english ? 'Device check failed' : '设备检测失败'
+  }
+}
+
+function preview(): void {
+  const current = revision
+  notice.value = ''
+  uni.previewImage({
+    urls: ['/static/coast.png'],
+    fail: () => {
+      if (current === revision) notice.value = props.english ? 'Image preview unavailable' : '图片预览失败'
+    },
+  })
+}
+
+// #ifdef MP-WEIXIN
+function scan(): void {
+  const current = revision
+  notice.value = ''
+  uni.scanCode({
+    onlyFromCamera: true,
+    success: (result) => {
+      if (current === revision) notice.value = (props.english ? 'Code type · ' : '码类型 · ') + result.scanType
+    },
+    fail: () => {
+      if (current === revision) notice.value = props.english ? 'Scan cancelled or unavailable' : '扫码已取消或不可用'
+    },
+  })
+}
+// #endif
+</script>
+
+<template>
+  <view class="play-device">
+    <text class="play-device__title">{{ english ? 'Device check' : '设备检测' }} · {{ platform }}</text>
+    <!-- #ifdef WEB || MP-WEIXIN -->
+    <text class="play-device__hint">{{ english ? 'Check window size and network type once. Results stay here and are never saved or uploaded.' : '同意后读取一次窗口尺寸和网络类型。检测结果仅在此处展示，不保存、不上传。' }}</text>
+    <!-- #endif -->
+    <!-- #ifdef APP -->
+    <text class="play-device__hint">{{ english ? 'Read window size once. Network and scan modules are off.' : '仅在本面板读取一次窗口尺寸。当前未启用网络类型和扫码模块。' }}</text>
+    <!-- #endif -->
+    <view class="play-device__consent">
+      <view class="play-device__heading">
+        <wd-button :text="expanded ? (english ? 'Hide privacy notice' : '收起隐私说明') : (english ? 'View privacy notice' : '查看隐私说明')" size="small" variant="text" @click="expanded = !expanded" />
+        <text class="play-device__version">v{{ deviceNoticeVersion }}</text>
+      </view>
+      <text v-if="expanded" class="play-device__policy">{{ deviceNoticeText(english, persistent) }}</text>
+      <text class="play-device__status">{{ confirmationText }}</text>
+      <wd-button
+        v-if="confirmation !== 'pending' && confirmation !== 'withdrawn'"
+        :text="confirmation === 'remove-error' ? (english ? 'Retry removal' : '重试删除记录') : (english ? 'Withdraw consent' : '撤回同意')"
+        size="small"
+        variant="plain"
+        block
+        @click="withdraw"
+      />
+    </view>
+    <wd-button :text="english ? 'Agree and check once' : '同意并检测一次'" block :loading="busy" @click="inspect" />
+    <view v-if="metrics.length > 0" class="play-device__report">
+      <wd-cell :title="english ? 'Window' : '窗口尺寸'" :value="metrics" />
+      <wd-cell v-if="network.length > 0" :title="english ? 'Network type' : '网络类型'" :value="network" />
+      <wd-button :text="english ? 'Clear results' : '清除检测结果'" variant="text" block @click="forget" />
+    </view>
+    <!-- #ifdef WEB -->
+    <text class="play-device__hint">{{ english ? 'Web does not support uni.scanCode.' : 'Web 不支持 uni.scanCode，未申请相机权限。' }}</text>
+    <!-- #endif -->
+    <!-- #ifdef MP-WEIXIN -->
+    <text class="play-device__hint">{{ english ? 'Scanning uses the camera. Only the code type is shown, and no content is saved or opened.' : '扫码会调用相机，仅显示码类型，不保存或打开扫码内容。' }}</text>
+    <wd-button :text="english ? 'Agree and scan once' : '同意并扫码一次'" variant="plain" block @click="scan" />
+    <!-- #endif -->
+    <view class="play-device__preview">
+      <wd-button :text="english ? 'Preview bundled image' : '预览内置图片'" variant="soft" block @click="preview" />
+    </view>
+    <text v-if="notice.length > 0" class="play-device__hint">{{ notice }}</text>
+  </view>
+</template>
+
+<style>
+.play-device { display: flex; flex-direction: column; }
+.play-device__title { color: var(--kl-ink); font-weight: bold; font-size: 17px; }
+.play-device__hint { color: var(--kl-muted); font-size: 14px; line-height: 21px; margin: 12px 0; }
+.play-device__consent { display: flex; flex-direction: column; background-color: var(--kl-faint); border-radius: 12px; padding: 8px 12px 10px; margin-bottom: 12px; }
+.play-device__heading { display: flex; flex-direction: row; justify-content: space-between; align-items: center; }
+.play-device__version { color: var(--kl-muted); font-size: 13px; }
+.play-device__policy { color: var(--kl-ink); font-size: 14px; line-height: 22px; margin-top: 6px; }
+.play-device__status { color: var(--kl-caption); font-size: 13px; line-height: 20px; margin: 6px 0; }
+.play-device__report { margin-top: 12px; }
+.play-device__preview { margin-top: 12px; }
+</style>

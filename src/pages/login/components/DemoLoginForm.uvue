@@ -1,0 +1,217 @@
+<script setup lang="ts">
+import { computed, shallowRef } from 'vue'
+import { demoEndpoint, demoError } from '../../../network/demo'
+import { useDemoSession } from '../../../stores/demo-session'
+
+type DemoLoginFormEmits = { authenticated: [] }
+type DemoLoginFormProps = { english: boolean }
+const props = defineProps<DemoLoginFormProps>()
+const emit = defineEmits<DemoLoginFormEmits>()
+// 仅 Mock 构建显示这两组公开样例，表单始终由用户手动填写。
+type MockAccount = { account: string; password: string }
+const mockAccounts: MockAccount[] = import.meta.env.KUNLEAP_MOCK ? [
+  { account: 'editor', password: 'demo-editor' },
+  { account: 'reader', password: 'demo-reader' },
+] : []
+const session = useDemoSession()
+const username = shallowRef<string | number>('')
+const password = shallowRef<string | number>('')
+const message = shallowRef('')
+const pending = shallowRef(false)
+const submitted = computed(() => pending.value || session.status === 'signing-in')
+const focused = shallowRef('')
+const passwordFocus = shallowRef(false)
+
+function leave(field: string): void {
+  if (focused.value === field) focused.value = ''
+  if (field === 'password') passwordFocus.value = false
+}
+
+async function submit(): Promise<void> {
+  if (submitted.value || demoEndpoint.length === 0) return
+  const account = String(username.value).trim()
+  const secret = String(password.value)
+  if (account.length === 0 || secret.length === 0) {
+    message.value = props.english ? 'Enter the demo account and password' : '请输入演示账号和密码'
+    return
+  }
+  pending.value = true
+  message.value = ''
+  try {
+    await session.signIn(account, secret)
+    password.value = ''
+    emit('authenticated')
+  } catch (error) {
+    const failure = demoError(error)
+    if (!props.english) {
+      message.value = failure.message
+    } else {
+      switch (failure.kind) {
+        case 'INVALID_CREDENTIALS':
+          message.value = 'Incorrect account or password'
+          break
+        case 'OFFLINE':
+          message.value = 'You are offline'
+          break
+        case 'TIMEOUT':
+          message.value = 'The sign-in request timed out'
+          break
+        default:
+          message.value = 'Could not sign in. Try again.'
+      }
+    }
+  } finally {
+    pending.value = false
+  }
+}
+</script>
+
+<template>
+  <view v-if="demoEndpoint.length > 0" class="kl-signin">
+    <view v-if="mockAccounts.length > 0" class="kl-signin__mock">
+      <view class="kl-signin__row">
+        <text class="kl-signin__role kl-signin__heading">{{ english ? 'Role' : '角色' }}</text>
+        <text class="kl-signin__account kl-signin__heading">{{ english ? 'Account' : '账号' }}</text>
+        <text class="kl-signin__password kl-signin__heading">{{ english ? 'Password' : '密码' }}</text>
+      </view>
+      <view v-for="item in mockAccounts" :key="item.account" class="kl-signin__row kl-signin__sample">
+        <text class="kl-signin__role kl-signin__value">{{ item.account === 'editor' ? (english ? 'Editor' : '编辑者') : (english ? 'Reader' : '只读') }}</text>
+        <text class="kl-signin__account kl-signin__value">{{ item.account }}</text>
+        <text class="kl-signin__password kl-signin__value">{{ item.password }}</text>
+      </view>
+      <text class="kl-signin__notice">{{ english ? 'Mock accounts only. Do not use a real password.' : '仅供 Mock 测试，请勿输入真实密码。' }}</text>
+    </view>
+    <text class="kl-signin__label">{{ english ? 'Account' : '账号' }}</text>
+    <view class="kl-signin__field" :class="{ 'kl-signin__field--active': focused === 'account' }">
+      <wd-input
+        v-model="username"
+        prefix-icon="user"
+        compact
+        :placeholder="english ? 'Demo account' : '演示账号'"
+        :disabled="submitted"
+        confirm-type="next"
+        @focus="focused = 'account'"
+        @confirm="passwordFocus = true"
+        @blur="leave('account')"
+      />
+    </view>
+    <text class="kl-signin__label">{{ english ? 'Password' : '密码' }}</text>
+    <view class="kl-signin__field" :class="{ 'kl-signin__field--active': focused === 'password' }">
+      <wd-input
+        v-model="password"
+        prefix-icon="lock"
+        compact
+        :placeholder="english ? 'Demo password' : '演示密码'"
+        show-password
+        :disabled="submitted"
+        :focus="passwordFocus"
+        @focus="focused = 'password'"
+        @blur="leave('password')"
+        @confirm="submit"
+      />
+    </view>
+    <view v-if="message.length > 0" class="kl-signin__failure">
+      <wd-icon name="info-circle" :size="18" color="var(--kl-ink)" />
+      <text class="kl-signin__note">{{ message }}</text>
+    </view>
+    <text v-if="session.storageWarning.length > 0" class="kl-signin__error">{{ english ? 'Local storage is unavailable' : session.storageWarning }}</text>
+    <wd-button :text="english ? 'Sign in' : '登录'" size="large" block :loading="pending" :disabled="submitted" @click="submit" />
+  </view>
+  <view v-else class="kl-signin__offline">
+    <wd-icon name="info-circle" :size="20" color="var(--kl-brand)" />
+    <text class="kl-signin__note">{{ english ? 'Configure the demo API address first' : '请先配置演示 API 地址' }}</text>
+  </view>
+</template>
+
+<style>
+.kl-signin {
+  display: flex;
+  flex-direction: column;
+}
+
+.kl-signin__mock {
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 20px;
+  padding: 14px;
+  border-radius: 12px;
+  background-color: var(--kl-tint);
+}
+
+.kl-signin__row {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+}
+
+.kl-signin__role { flex: 26; }
+.kl-signin__account { flex: 29; }
+.kl-signin__password { flex: 45; }
+.kl-signin__heading { font-size: 13px; color: var(--kl-brand); font-weight: bold; }
+.kl-signin__sample { margin-top: 8px; }
+.kl-signin__value { font-size: 14px; line-height: 20px; color: var(--kl-ink); }
+
+.kl-signin__notice {
+  margin-top: 10px;
+  color: var(--kl-muted);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.kl-signin__label {
+  color: var(--kl-ink);
+  font-size: 15px;
+  font-weight: bold;
+  margin-bottom: 8px;
+}
+
+.kl-signin__field {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 48px;
+  padding: 0 14px;
+  border: 1px solid var(--kl-line);
+  border-radius: 12px;
+  margin-bottom: 20px;
+  background-color: var(--kl-canvas);
+}
+
+.kl-signin__field--active {
+  border-color: var(--kl-brand);
+  background-color: var(--kl-panel);
+}
+
+.kl-signin__failure {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  margin-bottom: 14px;
+  padding: 12px;
+  border-radius: 10px;
+  background-color: rgba(212, 91, 60, 0.12);
+}
+
+.kl-signin__error {
+  margin-bottom: 14px;
+  font-size: 14px;
+  line-height: 22px;
+  color: var(--kl-ink);
+}
+
+.kl-signin__offline {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  border-radius: 12px;
+  padding: 16px;
+  background-color: var(--kl-tint);
+}
+
+.kl-signin__note {
+  flex: 1;
+  margin-left: 10px;
+  font-size: 14px;
+  color: var(--kl-ink);
+}
+</style>

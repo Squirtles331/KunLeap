@@ -1,0 +1,217 @@
+<script setup lang="ts">
+// #ifdef WEB || APP-ANDROID || APP-IOS || MP-WEIXIN
+import { navigate } from '../config/navigation'
+import { recordEvent } from '../config/diagnostics'
+import {
+  computed, onMounted, onUnmounted, ref, watch,
+  // #ifdef WEB
+  defineAsyncComponent,
+  // #endif
+} from 'vue'
+import { useDemoSession } from '../stores/demo-session'
+import { demoEnglish as english } from '../locale/demo-language'
+import { demoEndpoint, demoMock } from '../network/demo'
+import { localWriteWarning } from '../stores/local-tasks'
+
+// #endif
+
+// #ifdef WEB
+// 2.5.1 的包入口会让 H5 easycom 预加载未使用的私有组件，暂直接使用同一实现。
+import { providePageScrollLock } from '@wot-ui/x/composables/use-page-scroll-lock'
+const pageLock = providePageScrollLock()
+watch(pageLock.locked, (locked, _previous, onCleanup) => {
+  if (!locked) return
+  const overflow = document.body.style.overflow
+  document.body.style.overflow = 'hidden'
+  onCleanup(() => { document.body.style.overflow = overflow })
+})
+const DevRouteExplorer = import.meta.env.DEV ? defineAsyncComponent(() => import('../components/DevRouteExplorer.uvue')) : null
+// #endif
+
+type LayoutProps = { section?: string }
+const props = defineProps<LayoutProps>()
+// #ifdef WEB || APP-ANDROID || APP-IOS || MP-WEIXIN
+const session = useDemoSession()
+const brand = import.meta.env.KUNLEAP_APP_NAME.replace(/ (开发|测试)$/, '')
+const themeVars = computed(() => {
+  const dark = session.theme === 'dark'
+  const accent = dark ? '#6cddbc' : '#087b68'
+  return {
+    primary6: '#087b68', primary7: '#066653', buttonRadiusMain: '10px', buttonHeightMedium: '44px',
+    cellBg: dark ? '#1d302f' : '#ffffff', cellBgActive: dark ? '#263a38' : '#f4f8f6',
+    cellBorderColor: dark ? '#334745' : '#e4ebe7', cellTitleColor: dark ? '#f0f8f4' : '#192f30',
+    cellValueColor: dark ? '#a8c1ba' : '#607471',
+    buttonPrimaryColor: accent, buttonPrimaryPlainBorder: accent,
+  }
+})
+const narrowPhone = ref(uni.getWindowInfo().windowWidth < 380)
+const compact = ref(uni.getWindowInfo().windowWidth < 760)
+const accountName = computed(() => demoEndpoint && !session.user ? (english.value ? 'Sign in' : '登录') : (english.value ? 'My space' : '我的空间'))
+const statusBar = ref(0)
+// #ifdef APP-ANDROID || APP-IOS || MP-WEIXIN
+statusBar.value = uni.getWindowInfo().statusBarHeight ?? 0
+// #endif
+const resize = (): void => {
+  const width = uni.getWindowInfo().windowWidth
+  compact.value = width < 760
+  narrowPhone.value = width < 380
+}
+function updateBar(): void {
+  if (props.section !== 'home' && props.section !== 'profile' && props.section !== 'tasks') return
+  const dark = session.theme === 'dark'
+  uni.setTabBarStyle({
+    backgroundColor: dark ? '#1d302f' : '#ffffff',
+    borderStyle: dark ? 'black' : 'white',
+    color: dark ? '#b6cbc6' : '#607471',
+    selectedColor: dark ? '#6cddbc' : '#087b68',
+    fail: () => { recordEvent('navigation', 'warn', 1) },
+  })
+}
+watch(() => session.theme, () => { updateBar() })
+onMounted(() => {
+  void session.restore()
+  updateBar()
+  uni.onWindowResize(resize)
+})
+onUnmounted(() => { uni.offWindowResize(resize) })
+
+function home(): void {
+  if (props.section !== 'home') uni.reLaunch({ url: '/pages/index/index' })
+}
+function switchPage(id: string): void {
+  if (props.section !== id) navigate('/pages/' + id + '/' + id)
+}
+function toggleTheme(): void {
+  session.setTheme(session.theme === 'dark' ? 'light' : 'dark')
+}
+function account(): void {
+  if (demoEndpoint && !session.user) {
+    navigate('/pages/login/login?target=dashboard')
+  } else switchPage('profile')
+}
+// #endif
+</script>
+
+<template>
+  <!-- #ifdef WEB || APP-ANDROID || APP-IOS || MP-WEIXIN -->
+  <view class="kl-layout" :class="{ 'kl-layout-dark': session.theme === 'dark' }" :style="{ paddingTop: section === 'login' ? statusBar + 'px' : '0px' }">
+    <wd-config-provider :theme="session.theme" :theme-vars="themeVars">
+      <view v-if="section !== 'login'" class="kl-header" :class="{ 'kl-header-tight': narrowPhone }" :style="{ paddingTop: statusBar + 'px' }">
+        <view class="kl-header-inner" :class="{ 'kl-header-small': compact }">
+          <view class="kl-brand kl-hit" role="button" tabindex="0" @click="home" @keydown.enter="home">
+            <wd-icon name="/static/mark.png" :size="narrowPhone ? 26 : 36" />
+            <text class="kl-brand-name" :class="{ 'kl-brand-mock': demoMock, 'kl-brand-small': narrowPhone }">{{ brand }}</text>
+            <text v-if="demoMock" class="kl-mock-label">Mock</text>
+          </view>
+          <view class="kl-account">
+            <!-- #ifdef WEB -->
+            <DevRouteExplorer v-if="DevRouteExplorer" :compact="compact" />
+            <!-- #endif -->
+            <view class="kl-mode kl-hit" tabindex="0" role="button" :aria-label="english ? 'Switch theme' : '切换主题'" @click="toggleTheme" @keydown.enter="toggleTheme">
+              <wd-icon :name="session.theme === 'dark' ? 'sun' : 'moon'" :size="21" color="var(--kl-ink)" />
+            </view>
+            <view v-if="!compact" class="kl-divider" />
+            <view class="kl-profile kl-hit" tabindex="0" role="button" :aria-label="accountName" @click="account" @keydown.enter="account">
+              <view class="kl-avatar"><wd-icon name="/static/portrait.png" :size="36" /></view>
+              <text v-if="!compact" class="kl-user-name">{{ accountName }}</text>
+              <wd-icon v-if="!compact" name="right" :size="14" color="var(--kl-muted)" />
+            </view>
+          </view>
+        </view>
+      </view>
+      <view class="kl-content" :class="{ 'kl-narrow': compact, 'kl-content-login': section === 'login' }">
+        <text v-if="!demoEndpoint && localWriteWarning" class="kl-warning">{{ english ? 'Storage unavailable. Changes last for this visit only.' : '本地存储不可用，改动仅在本次访问期间保留。' }}</text>
+        <slot />
+      </view>
+    </wd-config-provider>
+  </view>
+  <!-- #endif -->
+</template>
+
+<style>
+/* #ifdef WEB || APP-ANDROID || APP-IOS || MP-WEIXIN */
+.kl-layout {
+  --kl-panel: #ffffff;
+  --kl-canvas: #f4f7f6;
+  --kl-ink: #192f30;
+  --kl-muted: #607471;
+  --kl-line: #e4ebe7;
+  --kl-brand: #087b68;
+  --kl-tint: #e1f4ed;
+  --kl-faint: #f4f8f6;
+  --kl-alert: #b74933;
+  --kl-blue: #326cae;
+  --kl-blue-bg: #e9f3ff;
+  --kl-amber: #945f12;
+  --kl-amber-bg: #fff4dc;
+  --kl-heading: #113e35;
+  --kl-caption: #42695f;
+  /* #ifndef APP */
+  min-height: 100%;
+  /* #endif */
+  background-color: var(--kl-canvas);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+.kl-layout-dark {
+  --kl-panel: #1d302f;
+  --kl-canvas: #112120;
+  --kl-ink: #f0f8f4;
+  --kl-muted: #a8c1ba;
+  --kl-line: #334745;
+  --kl-brand: #6cddbc;
+  --kl-tint: #234a42;
+  --kl-faint: #263a38;
+  --kl-alert: #ffae94;
+  --kl-blue: #a4cffb;
+  --kl-blue-bg: #273f57;
+  --kl-amber: #ffd484;
+  --kl-amber-bg: #4a3d29;
+  --kl-heading: #f2fff8;
+  --kl-caption: #c7ebe1;
+
+}
+.kl-header {
+  background-color: var(--kl-panel);
+  border-bottom: 1px solid var(--kl-line);
+  padding: 0 16px;
+}
+.kl-header-inner {
+  margin: 0 auto;
+  max-width: 1120px;
+  width: 100%;
+  min-height: 76px;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+}
+.kl-header-small { min-height: 60px; }
+.kl-brand, .kl-account, .kl-profile, .kl-mode {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+}
+.kl-hit { min-height: 44px; }
+/* #ifdef WEB */
+.kl-hit { cursor: pointer; }
+/* #endif */
+.kl-mock-label { margin-left: 8px; padding: 3px 7px; border-radius: 6px; font-size: 12px; font-weight: bold; color: var(--kl-brand); background-color: var(--kl-tint); }
+.kl-brand { min-width: 0; flex-shrink: 1; }
+.kl-account { flex-shrink: 0; }
+.kl-brand-name { min-width: 0; flex-shrink: 1; max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 23px; color: var(--kl-ink); font-weight: 700; margin-left: 8px; letter-spacing: -0.6px; }
+.kl-brand-mock { max-width: 108px; }
+.kl-header-tight { padding: 0 10px; }
+.kl-brand-small { font-size: 18px; margin-left: 5px; }
+.kl-mode { width: 44px; justify-content: center; }
+.kl-divider { width: 1px; height: 24px; background-color: var(--kl-line); margin: 0 20px 0 10px; }
+.kl-avatar { overflow: hidden; width: 36px; height: 36px; border-radius: 18px; }
+.kl-user-name { font-size: 14px; font-weight: 500; color: var(--kl-ink); margin: 0 8px 0 10px; }
+.kl-content { padding: 30px 16px 44px; margin: 0 auto; max-width: 1152px; width: 100%; box-sizing: border-box; }
+.kl-narrow { padding-top: 18px; }
+.kl-content-login { padding: 0; }
+.kl-warning { margin-bottom: 14px; color: var(--kl-brand); font-size: 14px; }
+/* #endif */
+/* #ifdef MP-WEIXIN */
+.kl-header-inner { padding-right: 90px; box-sizing: border-box; }
+/* #endif */
+</style>

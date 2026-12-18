@@ -1,0 +1,197 @@
+<script setup lang="ts">
+// #ifdef WEB || APP-ANDROID || APP-IOS || MP-WEIXIN
+import { computed, shallowRef, watch } from 'vue'
+import { onHide, onLoad, onShow, onUnload } from '@dcloudio/uni-app'
+import DefaultLayout from '../../layouts/default.uvue'
+import { navigate } from '../../config/navigation'
+import { isTaskId } from '../../api/demo-response'
+import { getDemoTask } from '../../api/demo-tasks'
+import { demoEndpoint, demoError } from '../../network/demo'
+import { useDemoSession } from '../../stores/demo-session'
+import type { DemoTask } from '../../types/demo-task'
+import { demoEnglish, demoErrorText } from '../../locale/demo-language'
+import TaskDetails from './components/TaskDetails.uvue'
+import TaskSummary from './components/TaskSummary.uvue'
+import { platformLabel } from './platform'
+
+const session = useDemoSession()
+const localMode = demoEndpoint.length === 0
+const canEdit = computed((): boolean => localMode || session.canEdit)
+const taskId = shallowRef('')
+const task = shallowRef<DemoTask | null>(null)
+const loading = shallowRef(false)
+const message = shallowRef('')
+const retryable = shallowRef(false)
+let visible = false
+let loadVersion = 0
+
+function goBack(): void {
+  if (!visible) return
+  if (getCurrentPages().length > 1) {
+    uni.navigateBack()
+    return
+  }
+  navigate(localMode ? '/pages/index/index' : '/pages/tasks/tasks')
+}
+
+function openLogin(): void {
+  if (!visible || localMode || taskId.value.length === 0) return
+  loadVersion++
+  const version = loadVersion
+  task.value = null
+  loading.value = true
+  uni.redirectTo({
+    url: '/pages/login/login?target=detail&id=' + encodeURIComponent(taskId.value),
+    fail: () => {
+      if (version !== loadVersion) return
+      loading.value = false
+      message.value = demoEnglish.value ? 'Could not open the sign-in page' : '暂时无法打开登录页'
+      retryable.value = true
+    },
+  })
+}
+
+async function loadTask(): Promise<void> {
+  if (!visible || loading.value) return
+  loadVersion++
+  const version = loadVersion
+  task.value = null
+  message.value = ''
+  retryable.value = false
+  if (taskId.value.length === 0) {
+    message.value = demoEnglish.value ? 'Invalid task ID' : '事项编号无效'
+    return
+  }
+  loading.value = true
+  try {
+    await session.restore()
+    if (version !== loadVersion) return
+    if (!localMode && session.user === null) {
+      openLogin()
+      return
+    }
+    const result = await getDemoTask(taskId.value)
+    if (version === loadVersion) task.value = result
+  } catch (error) {
+    if (version !== loadVersion) return
+    const failure = demoError(error)
+    if (!localMode && (failure.status === 401 || session.user === null)) {
+      openLogin()
+      return
+    }
+    message.value = failure.kind === 'NOT_FOUND'
+      ? (demoEnglish.value ? 'Task not found' : '事项不存在')
+      : demoErrorText(failure.kind, failure.message, demoEnglish.value)
+    retryable.value = failure.kind !== 'NOT_FOUND' && failure.status !== 403
+  } finally {
+    if (version === loadVersion) loading.value = false
+  }
+}
+
+function editTask(): void {
+  if (!visible || task.value === null || !canEdit.value) return
+  navigate('/subpackages/task/form?id=' + encodeURIComponent(task.value.id))
+}
+
+// 隐藏时使本次读取与登录跳转回调失效。再次显示时重新读取编辑后的详情。
+function leavePage(): void {
+  visible = false
+  loadVersion++
+  loading.value = false
+}
+
+watch(() => session.user, user => {
+  if (user === null && !loading.value) openLogin()
+})
+onLoad((options) => {
+  const id = options?.id
+  taskId.value = typeof id === 'string' && isTaskId(id) ? id : ''
+})
+onShow(async (): Promise<void> => {
+  visible = true
+  uni.setNavigationBarTitle({ title: demoEnglish.value ? 'Task details' : '事项详情' })
+  await loadTask()
+})
+onHide(() => { leavePage() })
+onUnload(() => { leavePage() })
+// #endif
+</script>
+
+<template>
+  <!-- #ifdef WEB || APP-ANDROID || APP-IOS || MP-WEIXIN -->
+  <!-- #ifdef APP -->
+  <scroll-view style="flex: 1">
+  <!-- #endif -->
+  <DefaultLayout section="detail">
+    <view class="kunleap-task-detail">
+      <view class="task-detail__heading">
+        <text class="task-detail__title">{{ demoEnglish ? 'Task details' : '事项详情' }}</text>
+        <wd-button
+          icon="arrow-left"
+          variant="text"
+          :text="localMode ? (demoEnglish ? 'Back to home' : '返回首页') : (demoEnglish ? 'Back' : '返回')"
+          @click="goBack"
+        />
+      </view>
+      <view class="task-detail__panel">
+        <wd-loading v-if="loading" :text="demoEnglish ? 'Loading task' : '正在读取事项'" custom-style="padding: 30px 0;" />
+        <wd-empty v-else-if="message.length > 0" :tip="message"
+          icon="exclamation-circle" :icon-size="32" custom-style="padding: 28px 16px;">
+          <template #bottom>
+            <wd-button v-if="retryable" :text="demoEnglish ? 'Retry' : '重试'" variant="plain"
+              custom-style="margin-top: 16px;" @click="loadTask" />
+          </template>
+        </wd-empty>
+        <view v-else-if="task !== null">
+          <TaskDetails :task="task" :english="demoEnglish" />
+          <TaskSummary :task-id="task.id" :platform-label="localMode ? platformLabel : ''" :english="demoEnglish" />
+          <view v-if="canEdit" class="task-detail__footer">
+            <wd-button block size="large" icon="edit" :text="demoEnglish ? 'Edit task' : '编辑事项'" @click="editTask" />
+          </view>
+        </view>
+      </view>
+    </view>
+  </DefaultLayout>
+  <!-- #ifdef APP -->
+  </scroll-view>
+  <!-- #endif -->
+  <!-- #endif -->
+</template>
+
+<style>
+.kunleap-task-detail {
+  display: flex;
+  flex-direction: column;
+  align-self: center;
+  width: 100%;
+  max-width: 700px;
+  margin: 0 auto;
+}
+.task-detail__heading {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+}
+.task-detail__title {
+  font-size: 25px;
+  font-weight: bold;
+  line-height: 36px;
+  color: var(--kl-ink);
+}
+.task-detail__panel {
+  padding: 0 20px;
+  background-color: var(--kl-panel);
+  border: 1px solid var(--kl-line);
+  border-radius: 18px;
+}
+.task-detail__footer {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 16px 0;
+  border-top: 1px solid var(--kl-line);
+}
+</style>

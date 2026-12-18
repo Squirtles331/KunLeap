@@ -1,0 +1,341 @@
+<script setup lang="ts">
+import { computed, onUnmounted, ref, shallowRef, watch } from 'vue'
+import { un } from '@uni-helper/uni-network'
+// #ifdef WEB
+import { chooseFile } from '@uni-helper/uni-promises'
+// #endif
+import type { UnCancelTokenSource, UnOnProgress } from '@uni-helper/uni-network'
+import { downloadDemoFile, releaseDownload, uploadDemoFile } from '../../../api/demo-files'
+import type { DemoUpload } from '../../../api/demo-files'
+import { demoError, demoMock } from '../../../network/demo'
+import { demoErrorText } from '../../../locale/demo-language'
+import { demoFileLimit } from '../../../types/demo-task'
+import type { DemoFile } from '../../../types/demo-task'
+
+type DemoFilePanelProps = { canEdit: boolean; english: boolean }
+const props = defineProps<DemoFilePanelProps>()
+const message = ref('')
+const succeeded = ref(false)
+const progress = ref(0)
+const receipt = shallowRef<DemoFile | null>(null)
+const choosing = ref(false)
+const working = ref(false)
+const busy = computed((): boolean => choosing.value || working.value)
+const temporaryPath = ref('')
+let downloadName = ''
+let active: UnCancelTokenSource | null = null
+let disposed = false
+let selection = 0
+
+function clearDownload(): void {
+  releaseDownload(temporaryPath.value)
+  temporaryPath.value = ''
+  downloadName = ''
+}
+
+function cancel(): void {
+  const source = active
+  if (source === null) return
+  // 先解除本次操作，防止延迟到达的进度或最终响应覆盖下一次传输。
+  active = null
+  working.value = false
+  source.cancel()
+  succeeded.value = false
+  message.value = props.english ? 'Operation cancelled' : '操作已取消'
+}
+
+function clearFiles(): void {
+  selection++
+  choosing.value = false
+  cancel()
+  clearDownload()
+  receipt.value = null
+  message.value = ''
+}
+
+watch(() => props.canEdit, allowed => {
+  if (!allowed) clearFiles()
+})
+
+onUnmounted(() => {
+  disposed = true
+  clearFiles()
+})
+
+function current(source: UnCancelTokenSource): boolean {
+  return !disposed && active === source
+}
+
+async function transfer(upload: DemoUpload | null, file: DemoFile | null): Promise<void> {
+  if (busy.value || disposed || (upload !== null && !props.canEdit)) return
+  clearDownload()
+  const source = un.CancelToken.source()
+  active = source
+  working.value = true
+  message.value = ''
+  succeeded.value = false
+  progress.value = 0
+  const update: UnOnProgress = event => {
+    if (!current(source)) return
+    const percent = event?.progress ?? 0
+    if (Number.isFinite(percent)) progress.value = Math.max(0, Math.min(100, Math.round(percent)))
+  }
+  try {
+    if (upload !== null) {
+      const result = await uploadDemoFile(upload, source.token, update)
+      if (!current(source) || !props.canEdit) return
+      receipt.value = result
+      message.value = props.english ? 'Upload complete' : '上传完成'
+    } else {
+      const path = await downloadDemoFile(file, source.token, update)
+      if (!current(source)) {
+        releaseDownload(path)
+        return
+      }
+      temporaryPath.value = path
+      downloadName = file === null ? 'kunleap-sample.bin' : file.name
+      message.value = props.english ? 'Download complete' : '下载完成，已取得临时文件'
+    }
+    succeeded.value = true
+  } catch (error) {
+    if (!current(source)) return
+    const failure = demoError(error)
+    message.value = demoErrorText(failure.kind, failure.message, props.english)
+  } finally {
+    if (current(source)) {
+      active = null
+      working.value = false
+    }
+  }
+}
+
+// #ifdef WEB || APP-ANDROID || MP-WEIXIN
+function selectFile(): Promise<UniNamespace.ChooseFileSuccessCallbackResult> {
+  // #ifdef WEB
+  return chooseFile({ count: 1, type: 'all' })
+  // #endif
+  // #ifdef APP-ANDROID || MP-WEIXIN
+  // 当前 uni-promises 的选择器只声明 H5 支持。直调官方 API 也让 App 编译器识别媒体模块。
+  return new Promise<UniNamespace.ChooseFileSuccessCallbackResult>((resolve, reject) => {
+    uni.chooseFile({
+      count: 1,
+      type: 'all',
+      success: result => { resolve(result) },
+      fail: error => { reject(error) },
+    })
+  })
+  // #endif
+}
+
+async function choose(): Promise<void> {
+  if (!props.canEdit || busy.value || disposed) return
+  const version = ++selection
+  choosing.value = true
+  message.value = ''
+  succeeded.value = false
+  let upload: DemoUpload | null = null
+  try {
+    const { tempFiles } = await selectFile()
+    if (version !== selection || !props.canEdit) return
+    const file = Array.isArray(tempFiles) && tempFiles.length === 1 ? tempFiles[0] : null
+    if (file == null || !('path' in file) || !('name' in file) || typeof file.name !== 'string' || typeof file.path !== 'string') {
+      message.value = props.english ? 'No file selected' : '未选择文件'
+      return
+    }
+    receipt.value = null
+    clearDownload()
+    if (file.size > demoFileLimit) {
+      message.value = props.english ? 'The file exceeds 2 MiB' : '文件超过 2 MiB'
+      return
+    }
+    upload = { path: file.path, name: file.name, size: file.size }
+  } catch {
+    if (version === selection) message.value = props.english ? 'No file selected' : '未选择文件'
+  } finally {
+    if (version === selection) choosing.value = false
+  }
+  if (upload !== null && version === selection) await transfer(upload, null)
+}
+// #endif
+
+// #ifdef WEB
+function saveDownload(): void {
+  if (disposed || busy.value || temporaryPath.value.length === 0) return
+  const link = document.createElement('a')
+  link.href = temporaryPath.value
+  link.download = downloadName
+  link.click()
+}
+// #endif
+</script>
+
+<template>
+  <view class="kl-file-panel">
+    <view class="kl-file-panel__heading">
+      <view class="kl-file-panel__icon">
+        <wd-icon name="file" color="var(--kl-brand)" :size="22" />
+      </view>
+      <view class="kl-file-panel__intro">
+        <text class="kl-file-panel__title">{{ english ? 'File testing' : '文件测试' }}</text>
+        <text class="kl-file-panel__hint">{{ demoMock ? (english ? 'Local HTTP Mock · Use test files only' : '本机 HTTP Mock · 仅使用测试文件') : (english ? 'Connected to the configured service' : '使用已配置的服务') }}</text>
+      </view>
+    </view>
+    <!-- #ifdef WEB || APP-ANDROID || MP-WEIXIN -->
+    <view v-if="canEdit" class="kl-file-panel__action">
+      <wd-button icon="upload" :text="english ? 'Choose and upload file' : '选择文件并上传'" :disabled="busy" size="large" block @click="choose" />
+      <text class="kl-file-panel__hint">{{ english ? 'One file up to 2 MiB. Start with a letter or digit. Use up to 80 letters, digits, dots, hyphens or underscores. No consecutive dots.' : '单文件最大 2 MiB。文件名限 80 字符，以英文字母或数字开头，可加短横线、下划线和不连续的点。' }}</text>
+    </view>
+    <!-- #endif -->
+    <!-- #ifdef APP-IOS -->
+    <view v-if="canEdit" class="kl-file-panel__action">
+      <text class="kl-file-panel__hint">{{ english ? 'This iOS build offers the sample download only.' : '当前 iOS 版本仅提供示例下载。' }}</text>
+    </view>
+    <!-- #endif -->
+    <view v-if="!canEdit" class="kl-file-panel__action">
+      <text class="kl-file-panel__hint">{{ english ? 'Read-only accounts can download the sample.' : '只读账户可下载示例文件。' }}</text>
+    </view>
+    <view v-if="working" class="kl-file-panel__progress">
+      <view class="kl-file-panel__label">
+        <text class="kl-file-panel__description">{{ english ? 'Transfer progress' : '传输进度' }}</text>
+        <text class="kl-file-panel__description">{{ progress.toString() + '%' }}</text>
+      </view>
+      <view class="kl-file-panel__track">
+        <view class="kl-file-panel__fill" :style="{ width: progress.toString() + '%' }" />
+      </view>
+      <wd-button :text="english ? 'Cancel file operation' : '取消文件操作'" variant="text" block @click="cancel" />
+    </view>
+    <view v-if="message.length > 0" class="kl-file-panel__feedback">
+      <wd-icon :name="succeeded ? 'check-circle' : 'info-circle'" :size="18" color="var(--kl-brand)" />
+      <text class="kl-file-panel__message">{{ message }}</text>
+    </view>
+    <!-- #ifdef WEB -->
+    <view v-if="temporaryPath.length > 0" class="kl-file-panel__action">
+      <wd-button icon="download" :text="english ? 'Save to device' : '保存到本机'" :disabled="busy" block @click="saveDownload" />
+    </view>
+    <!-- #endif -->
+    <view v-if="receipt !== null && canEdit" class="kl-file-panel__action">
+      <view class="kl-file-panel__label">
+        <text class="kl-file-panel__filename">{{ receipt.name }}</text>
+        <text class="kl-file-panel__description">{{ receipt.size }} B</text>
+      </view>
+      <wd-button icon="download" :text="english ? 'Download uploaded file' : '下载刚上传的文件'" :disabled="busy" variant="plain" block @click="transfer(null, receipt)" />
+    </view>
+    <wd-button icon="cloud-download" :text="english ? 'Download sample' : '下载示例'" :disabled="busy" variant="soft" block @click="transfer(null, null)" />
+  </view>
+</template>
+
+<style>
+.kl-file-panel {
+  margin-top: 18px;
+  background-color: var(--kl-panel);
+  border: 1px solid var(--kl-line);
+  border-radius: 18px;
+  padding: 20px;
+}
+
+.kl-file-panel__heading {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  margin-bottom: 20px;
+}
+
+.kl-file-panel__icon {
+  display: flex;
+  flex-direction: row;
+  justify-content: center;
+  align-items: center;
+  background-color: var(--kl-tint);
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+}
+
+.kl-file-panel__intro {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  margin-left: 12px;
+}
+
+.kl-file-panel__title {
+  font-size: 17px;
+  font-weight: bold;
+  color: var(--kl-ink);
+}
+
+.kl-file-panel__hint {
+  margin-top: 4px;
+  font-size: 14px;
+  line-height: 21px;
+  color: var(--kl-muted);
+}
+
+.kl-file-panel__action {
+  margin-bottom: 12px;
+}
+
+.kl-file-panel__progress {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin: 8px 0;
+}
+
+.kl-file-panel__label {
+  display: flex;
+  flex-direction: row;
+  justify-content: space-between;
+  margin-bottom: 6px;
+  width: 100%;
+}
+
+.kl-file-panel__filename {
+  flex: 1;
+  min-width: 0;
+  margin-right: 10px;
+  font-size: 13px;
+  color: var(--kl-ink);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.kl-file-panel__description {
+  color: var(--kl-muted);
+  font-size: 13px;
+}
+
+.kl-file-panel__track {
+  width: 100%;
+  height: 6px;
+  margin: 8px 0;
+  border-radius: 3px;
+  background-color: var(--kl-line);
+  overflow: hidden;
+}
+
+.kl-file-panel__fill {
+  height: 6px;
+  border-radius: 3px;
+  background-color: var(--kl-brand);
+}
+
+.kl-file-panel__feedback {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  margin-bottom: 12px;
+  padding: 12px;
+  background-color: var(--kl-tint);
+  border-radius: 12px;
+}
+
+.kl-file-panel__message {
+  flex: 1;
+  margin-left: 8px;
+  font-size: 14px;
+  color: var(--kl-ink);
+  line-height: 21px;
+}
+</style>

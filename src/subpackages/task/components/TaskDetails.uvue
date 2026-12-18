@@ -1,0 +1,140 @@
+<script setup lang="ts">
+import type { DemoTask } from '../../../types/demo-task'
+import { taskPriorityLabel, taskStatusLabel } from '../../../types/task-label'
+
+type TaskDetailsProps = {
+  task: DemoTask
+  english: boolean
+}
+const props = defineProps<TaskDetailsProps>()
+
+function twoDigits(value: number): string {
+  return value.toString().padStart(2, '0')
+}
+
+function localTime(value: string): string {
+  const time = new Date(value)
+  if (!Number.isFinite(time.getTime())) return value
+  const day = [time.getFullYear().toString(), twoDigits(time.getMonth() + 1), twoDigits(time.getDate())].join('-')
+  return day + ' ' + twoDigits(time.getHours()) + ':' + twoDigits(time.getMinutes())
+}
+</script>
+
+<template>
+  <view class="task-details">
+    <view class="task-details__status">
+      <wd-icon
+        :name="props.task.status === 'done' ? 'check-circle' : (props.task.status === 'pending' ? 'uncheck-circle' : 'time-line')"
+        :size="16"
+        color="var(--kl-brand)"
+      />
+      <text class="task-details__status-label">{{ taskStatusLabel(props.task.status, english) }}</text>
+    </view>
+    <text class="task-details__name">{{ props.task.title }}</text>
+    <text class="task-details__label">{{ english ? 'Description' : '描述' }}</text>
+    <text class="task-details__description">
+      {{ props.task.description.length > 0 ? props.task.description : (english ? 'No description' : '暂无描述') }}
+    </text>
+    <view class="task-details__properties">
+      <view class="task-details__item">
+        <view class="task-details__caption">
+          <wd-icon name="tag" :size="16" color="var(--kl-muted)" />
+          <text class="task-details__label task-details__caption-label">{{ english ? 'Priority' : '优先级' }}</text>
+        </view>
+        <text class="task-details__value">{{ taskPriorityLabel(props.task.priority, english) }}</text>
+      </view>
+      <view class="task-details__item">
+        <view class="task-details__caption">
+          <wd-icon name="calendar-line" :size="16" color="var(--kl-muted)" />
+          <text class="task-details__label task-details__caption-label">{{ english ? 'Due date' : '到期日期' }}</text>
+        </view>
+        <text class="task-details__value">{{ props.task.dueDate.length > 0 ? props.task.dueDate : (english ? 'Not set' : '未设置') }}</text>
+      </view>
+      <view class="task-details__item">
+        <view class="task-details__caption">
+          <wd-icon name="clock-circle" :size="16" color="var(--kl-muted)" />
+          <text class="task-details__label task-details__caption-label">{{ english ? 'Updated' : '更新时间' }}</text>
+        </view>
+        <text class="task-details__value">{{ localTime(props.task.updatedAt) }}</text>
+      </view>
+    </view>
+  </view>
+</template>
+
+<style>
+.task-details {
+  display: flex;
+  flex-direction: column;
+  padding-top: 24px;
+}
+.task-details__status {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  align-self: flex-start;
+  background-color: var(--kl-tint);
+  padding: 5px 10px;
+  border-radius: 14px;
+}
+.task-details__status-label {
+  font-size: 13px;
+  font-weight: bold;
+  color: var(--kl-brand);
+  margin-left: 6px;
+}
+.task-details__name {
+  color: var(--kl-ink);
+  font-size: 22px;
+  font-weight: bold;
+  line-height: 32px;
+  margin: 14px 0 24px;
+  /* #ifdef WEB */
+  overflow-wrap: anywhere;
+  /* #endif */
+}
+.task-details__label {
+  font-size: 13px;
+  color: var(--kl-muted);
+  line-height: 20px;
+}
+.task-details__description {
+  color: var(--kl-ink);
+  font-size: 15px;
+  line-height: 25px;
+  margin: 6px 0 22px;
+  /* #ifdef WEB */
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  /* #endif */
+}
+.task-details__properties {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  border-top: 1px solid var(--kl-line);
+  border-bottom: 1px solid var(--kl-line);
+  padding: 10px 0;
+}
+.task-details__item {
+  display: flex;
+  flex-direction: column;
+  flex-grow: 1;
+  min-width: 120px;
+  padding: 8px 0;
+}
+.task-details__caption {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+}
+.task-details__caption-label {
+  margin-left: 6px;
+}
+.task-details__value {
+  color: var(--kl-ink);
+  font-size: 14px;
+  font-weight: bold;
+  line-height: 22px;
+  margin-top: 5px;
+}
+</style>

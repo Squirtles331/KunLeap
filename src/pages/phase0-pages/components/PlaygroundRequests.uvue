@@ -1,0 +1,362 @@
+<script setup lang="ts">
+import { computed, onUnmounted, shallowRef } from 'vue'
+import { listDemoTasks, listMockTasks } from '../../../api/demo-tasks'
+import { readTaskPage } from '../../../api/demo-response'
+import PlaygroundNotice from './PlaygroundNotice.uvue'
+import { clearDiagnostics, exportDiagnostics, readDiagnostics, recordEvent } from '../../../config/diagnostics'
+import { navigate } from '../../../config/navigation'
+import { demoErrorText } from '../../../locale/demo-language'
+import { demoEndpoint, demoError, demoMock } from '../../../network/demo'
+import type { TaskPage } from '../../../types/demo-task'
+import { createEventReader, sampleChunks } from '../sse'
+import type { DemoEvent } from '../sse'
+// #ifdef WEB
+import { readHttpStream, streamSupported, streamTimeoutSeconds } from '../http-stream'
+// #endif
+
+type RequestProps = { english: boolean }
+type MockScenario = { id: string, zh: string, en: string }
+const props = defineProps<RequestProps>()
+const remote = demoEndpoint.length > 0
+const scenarios: MockScenario[] = [
+  { id: 'empty', zh: '空列表', en: 'Empty list' },
+  { id: 'unavailable', zh: '服务异常', en: 'Unavailable' },
+  { id: 'invalid', zh: '响应异常', en: 'Invalid data' },
+  { id: 'slow', zh: '慢请求', en: 'Slow request' },
+  { id: 'timeout', zh: '超时测试', en: 'Timeout' },
+  { id: 'expired', zh: '令牌过期', en: 'Expired token' },
+]
+const selected = shallowRef('')
+const state = shallowRef('idle')
+const total = shallowRef(0)
+const duration = shallowRef(0)
+const failure = shallowRef('')
+const rows = shallowRef<string[]>(readDiagnostics())
+const recent = computed((): string[] => rows.value.slice(-5))
+const copyMessage = shallowRef('')
+const streamStatus = shallowRef('idle')
+const events = shallowRef<DemoEvent[]>([])
+let timer: number | null = null
+let disposed = false
+let revision = 0
+// #ifdef WEB
+let pending: AbortController | null = null
+// #endif
+function refreshLogs(): void {
+  rows.value = readDiagnostics()
+  copyMessage.value = ''
+}
+
+function stopStream(finished: boolean): void {
+  if (timer == null) return
+  clearInterval(timer)
+  timer = null
+  recordEvent('playground', 'info', finished ? 4 : 5)
+  if (!disposed) {
+    streamStatus.value = finished ? 'done' : 'stopped'
+    refreshLogs()
+  }
+}
+
+// #ifdef WEB
+const httpState = shallowRef('idle')
+const httpStatus = shallowRef(0)
+const httpEvents = shallowRef<DemoEvent[]>([])
+let streamController: AbortController | null = null
+
+const streamError = computed((): string => {
+  const en = props.english
+  if (httpState.value === 'timeout') return en ? 'The stream timed out.' : 'HTTP 流已超时'
+  if (httpState.value === 'network') return en ? 'Connection lost. Check the local mock server.' : '连接失败，请检查本机 Mock 服务。'
+  if (httpState.value === 'http') return (en ? 'Request failed · HTTP ' : '请求失败 · HTTP ') + httpStatus.value.toString()
+  if (httpState.value === 'invalid') return en ? 'Invalid or incomplete event stream.' : '事件流格式错误或未完整结束。'
+  return ''
+})
+
+function stopHttpStream(): void {
+  const current = streamController
+  if (current == null) return
+  streamController = null
+  current.abort()
+  if (!disposed) httpState.value = 'stopped'
+}
+
+async function startHttpStream(): Promise<void> {
+  if (disposed || !demoMock || !streamSupported || streamController != null) return
+  stopStream(false)
+  const current = new AbortController()
+  streamController = current
+  httpEvents.value = []
+  httpState.value = 'running'
+  // 停止后可以立即重开，旧流的回调和结束状态不能覆盖新流。
+  const result = await readHttpStream(current, item => {
+    if (!disposed && streamController === current) httpEvents.value = httpEvents.value.concat(item)
+  })
+  if (disposed || streamController !== current) return
+  streamController = null
+  httpStatus.value = result.status
+  httpState.value = result.kind
+  recordEvent('network', result.kind === 'done' ? 'info' : 'warn', result.status)
+  refreshLogs()
+}
+// #endif
+
+function startStream(): void {
+  if (disposed || timer != null) return
+  // #ifdef WEB
+  stopHttpStream()
+  // #endif
+  const read = createEventReader()
+  let index = 0
+  events.value = []
+  streamStatus.value = 'running'
+  timer = setInterval(() => {
+    const chunk = sampleChunks[index]
+    if (chunk == null || disposed) {
+      stopStream(false)
+      return
+    }
+    events.value = events.value.concat(read(chunk))
+    index++
+    if (index === sampleChunks.length) stopStream(true)
+  }, 400)
+}
+
+onUnmounted(() => {
+  disposed = true
+  stopStream(false)
+  // #ifdef WEB
+  stopHttpStream()
+  pending?.abort()
+  // #endif
+})
+
+function clearLogs(): void {
+  clearDiagnostics()
+  refreshLogs()
+}
+
+function copyLogs(): void {
+  const data = exportDiagnostics()
+  if (data.length === 0) {
+    refreshLogs()
+    return
+  }
+  uni.setClipboardData({
+    data,
+    success: () => {
+      if (!disposed) copyMessage.value = props.english ? 'Copied' : '日志已复制'
+    },
+    fail: () => {
+      if (!disposed) copyMessage.value = props.english ? 'Clipboard unavailable' : '剪贴板不可用'
+    },
+  })
+}
+
+// #ifdef WEB
+function cancelRequest(): void {
+  if (disposed || pending == null || state.value !== 'loading') return
+  // 先使旧请求失效，取消回调不能清掉用户随后发起的请求。
+  revision++
+  pending.abort()
+  pending = null
+  state.value = 'cancelled'
+  recordEvent('playground', 'info', 6)
+  refreshLogs()
+}
+// #endif
+
+async function readList(scenario: string = ''): Promise<void> {
+  if (disposed || state.value === 'loading' || (!demoMock && scenario.length > 0)) return
+  revision++
+  const current = revision
+  selected.value = scenario
+  state.value = 'loading'
+  const started = Date.now()
+  try {
+    // #ifdef WEB
+    pending = new AbortController()
+    // #endif
+    const page = scenario.length === 0
+      ? await listDemoTasks(
+        { page: 1, pageSize: 1 },
+        // #ifdef WEB
+        pending.signal,
+        // #endif
+      )
+      : await listMockTasks(
+        scenario,
+        // #ifdef WEB
+        pending.signal,
+        // #endif
+      )
+    if (disposed || current !== revision) return
+    total.value = page.total
+    state.value = page.items.length === 0 ? 'empty' : 'success'
+    recordEvent('playground', 'info', 1)
+  } catch (error) {
+    if (disposed || current !== revision) return
+    const reason = demoError(error)
+    failure.value = props.english && reason.kind === 'INVALID_RESPONSE'
+      ? 'The service returned invalid data.'
+      : demoErrorText(reason.kind, reason.message, props.english)
+    state.value = reason.status === 401 ? 'auth' : 'error'
+    recordEvent('playground', 'warn', reason.status ?? 0)
+  } finally {
+    if (!disposed && current === revision) {
+      // #ifdef WEB
+      pending = null
+      // #endif
+      duration.value = Math.max(0, Date.now() - started)
+      refreshLogs()
+    }
+  }
+}
+
+// 纯页面模拟不发请求，和本机 HTTP Mock 的服务端场景独立。
+function simulate(empty: boolean): void {
+  if (disposed || state.value === 'loading') return
+  selected.value = ''
+  if (empty) {
+    const sample: TaskPage = { page: 1, pageSize: 1, items: [], total: 0 }
+    total.value = readTaskPage(sample).total
+    state.value = 'mock-empty'
+  } else {
+    state.value = 'mock-offline'
+  }
+  recordEvent('playground', empty ? 'info' : 'warn', empty ? 2 : 3)
+  refreshLogs()
+}
+</script>
+
+<template>
+  <view class="play-request">
+    <text class="play-request__title">{{ english ? 'Read the task list' : '读取事项列表' }}</text>
+    <text v-if="demoMock" class="play-request__hint">{{ english ? 'Sign in to read the list from the local HTTP mock.' : '登录后可向本机 Mock 服务发送普通列表请求。' }}</text>
+    <text v-else-if="remote" class="play-request__hint">{{ english ? 'Live GET /tasks uses the configured service and requires sign-in.' : '真实请求 GET /tasks，使用已配置的服务，需要先登录。' }}</text>
+    <text v-else class="play-request__hint">{{ english ? 'Local data only. No HTTP request.' : '本机数据模式，读取本地事项，不发送 HTTP 请求。' }}</text>
+    <wd-button
+      :text="remote ? (english ? 'Send request' : '发送请求') : (english ? 'Read local data' : '读取本机数据')"
+      :loading="state === 'loading' && selected.length === 0"
+      :disabled="state === 'loading'"
+      block
+      @click="readList()"
+    />
+    <view v-if="demoMock" class="play-request__mock">
+      <text class="play-request__title">{{ english ? 'Local HTTP mock' : '本机 HTTP Mock' }}</text>
+      <text class="play-request__hint">{{ english ? 'Choose a scenario to send a request. Expired tokens exercise refresh and replay.' : '点击场景立即发送请求。令牌过期场景可验证刷新与重放。' }}</text>
+      <view class="play-request__scenarios">
+        <view v-for="item in scenarios" :key="item.id" class="play-request__scenario">
+          <wd-button
+            :text="english ? item.en : item.zh"
+            :variant="selected === item.id ? 'base' : 'soft'"
+            :loading="state === 'loading' && selected === item.id"
+            :disabled="state === 'loading'"
+            size="small"
+            block
+            @click="readList(item.id)"
+          />
+        </view>
+      </view>
+      <!-- #ifdef WEB -->
+      <wd-button v-if="state === 'loading' && selected === 'slow'" :text="english ? 'Cancel request' : '取消请求'" variant="plain" block @click="cancelRequest" />
+      <!-- #endif -->
+    </view>
+    <wd-loading v-if="state === 'loading'" :text="english ? 'Reading data' : '正在读取数据'" custom-style="padding: 30px 0;" />
+    <text v-else-if="state === 'cancelled'" class="play-request__hint">{{ english ? 'Request cancelled' : '请求已取消' }}</text>
+    <wd-empty v-else-if="state === 'auth'" :tip="failure"
+      icon="exclamation-circle" :icon-size="32" custom-style="padding: 28px 16px;">
+      <template #bottom>
+        <wd-button :text="english ? 'Sign in' : '前往登录'" variant="plain"
+          custom-style="margin-top: 16px;" @click="navigate('/pages/login/login?target=playground')" />
+      </template>
+    </wd-empty>
+    <wd-empty v-else-if="state === 'error'" :tip="failure"
+      icon="exclamation-circle" :icon-size="32" custom-style="padding: 28px 16px;">
+      <template #bottom>
+        <wd-text :text="selected.length > 0 ? (english ? 'Retry reads the normal list.' : '重试将读取普通列表。') : ''"
+          color="var(--kl-muted)" size="14px" custom-style="margin-top: 6px; text-align: center;" />
+        <wd-button :text="english ? 'Retry' : '重试'" variant="plain"
+          custom-style="margin-top: 16px;" @click="readList()" />
+      </template>
+    </wd-empty>
+    <wd-empty v-else-if="state === 'empty'" :tip="english ? 'The list is empty' : '事项列表为空'"
+      icon="archive" :icon-size="32" custom-style="padding: 28px 16px;" />
+    <text v-else-if="state === 'success'" class="play-request__result">{{ english ? 'Read complete' : '读取成功' }} · {{ total }} {{ english ? 'tasks' : '项' }} · {{ duration }} ms</text>
+    <text v-if="remote" class="play-request__local">{{ english ? 'UI only · No request' : '离线反馈 · 不发送请求' }}</text>
+    <view class="play-request__actions">
+      <wd-button :text="english ? 'Mock empty' : '模拟空数据'" variant="soft" size="small" :disabled="state === 'loading'" @click="simulate(true)" />
+      <wd-button :text="english ? 'Mock offline' : '模拟离线'" variant="soft" size="small" :disabled="state === 'loading'" @click="simulate(false)" />
+    </view>
+    <wd-empty v-if="state === 'mock-offline'" :tip="english ? 'Mock · Offline' : 'Mock · 网络已断开'"
+      icon="exclamation-circle" :icon-size="32" custom-style="padding: 28px 16px;">
+      <template #bottom>
+        <wd-text :text="english ? 'Your connection is unchanged.' : '仅模拟页面反馈，未改变设备网络。'"
+          color="var(--kl-muted)" size="14px" custom-style="margin-top: 6px; text-align: center;" />
+      </template>
+    </wd-empty>
+    <wd-empty v-else-if="state === 'mock-empty'" :tip="english ? 'Mock · Empty list' : 'Mock · 暂无数据'"
+      icon="archive" :icon-size="32" custom-style="padding: 28px 16px;" />
+    <PlaygroundNotice v-if="demoMock" :english="english" />
+    <!-- #ifdef WEB -->
+    <view v-if="demoMock" class="play-http-stream">
+      <text class="play-request__title">{{ english ? 'Local SSE · HTTP Mock' : '本机 SSE · HTTP Mock' }}</text>
+      <text v-if="!streamSupported" class="play-request__hint">{{ english ? 'Streaming is unavailable in this browser.' : '当前浏览器不支持流式读取。' }}</text>
+      <view v-else>
+        <text class="play-request__hint">{{ english ? 'Receive 3 events from the local server without signing in. Timeout in ' : '无需登录，从本机服务逐条接收 3 个事件。超时时间为 ' }}{{ streamTimeoutSeconds }}{{ english ? ' seconds.' : ' 秒。' }}</text>
+        <wd-button v-if="httpState === 'running'" :text="english ? 'Stop HTTP stream' : '停止 HTTP 流'" size="small" variant="plain" @click="stopHttpStream" />
+        <wd-button v-else-if="streamError.length > 0" :text="english ? 'Retry HTTP stream' : '重试 HTTP 流'" size="small" variant="soft" @click="startHttpStream" />
+        <wd-button v-else :text="english ? 'Start HTTP stream' : '启动 HTTP 流'" size="small" variant="soft" @click="startHttpStream" />
+        <view v-if="httpState !== 'idle'" class="play-http-stream__feedback">
+          <text v-if="streamError.length > 0" class="play-http-stream__error">{{ streamError }}</text>
+          <text v-else-if="httpState === 'done'" class="play-http-stream__status">{{ english ? 'Stream complete' : 'HTTP 流已完成' }} · 3 / 3</text>
+          <text v-else-if="httpState === 'stopped'" class="play-http-stream__status">{{ english ? 'Stream stopped' : 'HTTP 流已停止' }} · {{ httpEvents.length }} / 3</text>
+          <text v-else class="play-http-stream__status">{{ english ? 'Receiving events' : '正在接收' }} · {{ httpEvents.length }} / 3</text>
+          <text v-for="item in httpEvents" :key="item.event" class="play-http-stream__event">{{ item.event }} · {{ item.data }}</text>
+        </view>
+      </view>
+    </view>
+    <!-- #endif -->
+    <view class="play-request__logs">
+      <text class="play-request__title">{{ english ? 'SSE · Offline simulation' : 'SSE · 离线模拟' }}</text>
+      <text class="play-request__hint">{{ english ? 'Parse five local text chunks into events. No connection is opened.' : '将 5 个本地文本块拼成事件，不建立网络连接。' }}</text>
+      <wd-button v-if="streamStatus === 'running'" :text="english ? 'Stop stream' : '停止模拟流'" size="small" variant="plain" @click="stopStream(false)" />
+      <wd-button v-else :text="english ? 'Start mock stream' : '启动模拟流'" size="small" variant="soft" @click="startStream" />
+      <text v-for="(item, index) in events" :key="index" class="play-request__event">{{ item.event }} · {{ item.data }}</text>
+      <text v-if="streamStatus === 'done'" class="play-request__result">{{ english ? 'Mock stream complete' : '模拟流已结束' }}</text>
+      <text v-else-if="streamStatus === 'stopped'" class="play-request__hint">{{ english ? 'Mock stream stopped' : '模拟流已停止' }}</text>
+    </view>
+    <view class="play-request__logs">
+      <text class="play-request__title">{{ english ? 'Diagnostics' : '诊断日志' }}</text>
+      <text class="play-request__hint">{{ english ? 'Latest 5 events. Copy exports the in-memory log.' : '展示最近 5 条事件，复制时导出全部内存日志。' }}</text>
+      <text v-if="rows.length === 0" class="play-request__hint">{{ english ? 'No events' : '暂无日志' }}</text>
+      <text v-for="(row, index) in recent" :key="index" class="play-request__row">{{ row }}</text>
+      <view class="play-request__actions">
+        <wd-button :text="english ? 'Refresh' : '刷新'" variant="text" size="small" @click="refreshLogs" />
+        <wd-button :text="english ? 'Copy log' : '复制日志'" variant="text" size="small" :disabled="rows.length === 0" @click="copyLogs" />
+        <wd-button :text="english ? 'Clear' : '清空日志'" variant="text" size="small" :disabled="rows.length === 0" @click="clearLogs" />
+      </view>
+      <text v-if="copyMessage.length > 0" class="play-request__hint">{{ copyMessage }}</text>
+    </view>
+  </view>
+</template>
+
+<style>
+.play-request { display: flex; flex-direction: column; }
+.play-request__title { color: var(--kl-ink); font-weight: bold; font-size: 17px; }
+.play-request__hint { color: var(--kl-muted); font-size: 14px; line-height: 21px; margin: 8px 0 14px; }
+.play-request__result { color: var(--kl-brand); font-size: 16px; margin-top: 18px; }
+.play-request__actions { display: flex; flex-direction: row; flex-wrap: wrap; justify-content: space-around; margin-top: 12px; }
+.play-request__mock { display: flex; flex-direction: column; margin-top: 18px; }
+.play-request__scenarios { display: flex; flex-direction: row; flex-wrap: wrap; justify-content: space-between; }
+.play-request__scenario { width: 48%; margin-bottom: 10px; }
+.play-request__local { color: var(--kl-muted); font-size: 13px; margin-top: 8px; }
+.play-http-stream { border-top: 1px solid var(--kl-line); margin-top: 20px; padding-top: 20px; }
+.play-http-stream__feedback { display: flex; flex-direction: column; padding: 12px; margin-top: 12px; border-radius: 10px; background-color: var(--kl-faint); }
+.play-http-stream__status { color: var(--kl-brand); font-size: 14px; font-weight: bold; }
+.play-http-stream__error { color: var(--kl-alert); font-size: 14px; line-height: 21px; }
+.play-http-stream__event { color: var(--kl-ink); font-size: 14px; line-height: 21px; margin-top: 6px; }
+.play-request__logs { border-top: 1px solid var(--kl-line); margin-top: 20px; padding-top: 20px; }
+.play-request__row { color: var(--kl-ink); font-size: 13px; line-height: 22px; }
+.play-request__event { color: var(--kl-ink); font-size: 14px; margin-top: 10px; }
+</style>

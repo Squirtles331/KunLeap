@@ -1,0 +1,10 @@
+<script setup lang="ts">
+import { onLoad } from '@dcloudio/uni-app'
+
+// 兼容旧工作台链接，首页是唯一的工作台 Tab。
+onLoad(() => { uni.switchTab({ url: '/pages/index/index' }) })
+</script>
+
+<template>
+  <view />
+</template>

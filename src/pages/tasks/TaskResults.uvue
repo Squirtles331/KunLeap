@@ -1,0 +1,276 @@
+<script setup lang="ts">
+import { computed } from 'vue'
+import { dateKey } from '../../stores/local-tasks'
+import type { DemoTask } from '../../types/demo-task'
+import { taskPriorityLabel, taskStatusLabel } from '../../types/task-label'
+
+type TaskResultsProps = {
+  items: DemoTask[]
+  loading: boolean
+  error: string
+  hasMore: boolean
+  english: boolean
+  compact: boolean
+  filtered: boolean
+  editable: boolean
+}
+const props = defineProps<TaskResultsProps>()
+
+type TaskResultsEmits = {
+  open: [id: string]
+  retry: []
+  more: []
+  emptyAction: []
+}
+const emit = defineEmits<TaskResultsEmits>()
+
+type TaskRow = {
+  task: DemoTask
+  due: string
+  overdue: boolean
+}
+
+const rows = computed((): TaskRow[] => {
+  // 到期日按设备当地的日历日判断，已完成的事项始终显示原日期。
+  const today = dateKey(new Date())
+  return props.items.map((task): TaskRow => {
+    const dated = /^\d{4}-\d{2}-\d{2}$/.test(task.dueDate)
+    const overdue = dated && task.status !== 'done' && task.dueDate < today
+    let due = task.dueDate
+    if (overdue) due = (props.english ? 'Overdue · ' : '已逾期 · ') + task.dueDate
+    else if (task.status !== 'done' && task.dueDate === today) due = props.english ? 'Due today' : '今天到期'
+    return { task, due, overdue }
+  })
+})
+</script>
+
+<template>
+  <view class="task-results">
+    <view
+      v-for="row in rows"
+      :key="row.task.id"
+      class="task-result"
+      role="button"
+      tabindex="0"
+      @keydown.enter="emit('open', row.task.id)"
+    >
+      <wd-cell
+        clickable
+        is-link
+        center
+        value-align="left"
+        :border="false"
+        @click="emit('open', row.task.id)"
+      >
+        <view class="task-result-row">
+          <view class="task-result-icon">
+            <wd-icon v-if="row.task.status === 'done'" name="check-circle-fill" :size="22" color="var(--kl-brand)" />
+            <wd-icon v-else-if="row.task.status === 'in_progress'" name="clock-circle" :size="22" color="var(--kl-blue)" />
+            <wd-icon v-else name="uncheck-circle" :size="22" color="var(--kl-muted)" />
+          </view>
+          <view class="task-result-content" :class="{ 'task-result-stacked': compact }">
+            <view class="task-result-copy" :class="{ 'task-result-copy-wide': !compact }">
+              <text class="task-result-title" :class="{ 'task-result-complete': row.task.status === 'done' }">{{ row.task.title }}</text>
+              <text v-if="!compact && row.task.description.length > 0" class="task-result-description">{{ row.task.description }}</text>
+            </view>
+            <view class="task-result-meta" :class="{ 'task-result-meta-mobile': compact }">
+              <view class="task-result-attributes">
+                <text
+                  class="task-result-label"
+                  :class="{ 'task-result-done': row.task.status === 'done', 'task-result-progress': row.task.status === 'in_progress' }"
+                >
+                  {{ taskStatusLabel(row.task.status, english) }}
+                </text>
+                <view class="task-result-divider" />
+                <text class="task-result-label" :class="{ 'task-result-high': row.task.priority === 'high' }">
+                  {{ taskPriorityLabel(row.task.priority, english) }}{{ english ? ' priority' : '优先级' }}
+                </text>
+              </view>
+              <view v-if="row.due.length > 0 || !compact" class="task-result-date">
+                <wd-icon name="calendar-line" :size="14" :color="row.overdue ? 'var(--kl-alert)' : 'var(--kl-muted)'" />
+                <text class="task-result-label task-result-date-copy" :class="{ 'task-result-overdue': row.overdue }">
+                  {{ row.due.length > 0 ? row.due : (english ? 'No due date' : '未设日期') }}
+                </text>
+              </view>
+            </view>
+          </view>
+        </view>
+      </wd-cell>
+    </view>
+    <view v-if="loading && items.length > 0" class="task-results-footer">
+      <wd-loading :size="20" direction="horizontal" :text="english ? 'Loading more' : '正在加载更多事项'" />
+    </view>
+    <wd-loading v-else-if="loading" :text="english ? 'Loading tasks' : '正在加载事项'" custom-style="padding: 30px 0;" />
+    <wd-empty v-else-if="error.length > 0" :tip="english ? 'Could not load tasks' : '事项加载失败'"
+      icon="exclamation-circle" :icon-size="32" custom-style="padding: 28px 16px;">
+      <template #bottom>
+        <wd-text :text="error"
+          color="var(--kl-muted)" size="14px" custom-style="margin-top: 6px; text-align: center;" />
+        <wd-button :text="english ? 'Retry' : '重试'" variant="plain"
+          custom-style="margin-top: 16px;" @click="emit('retry')" />
+      </template>
+    </wd-empty>
+    <wd-empty v-else-if="items.length === 0 && filtered" :tip="english ? 'No matching tasks' : '没有匹配的事项'"
+      icon="archive" :icon-size="32" custom-style="padding: 28px 16px;">
+      <template #bottom>
+        <wd-text :text="english ? 'Try another title or adjust the filters.' : '试试其他标题或调整筛选条件'"
+          color="var(--kl-muted)" size="14px" custom-style="margin-top: 6px; text-align: center;" />
+        <wd-button :text="english ? 'Show all tasks' : '查看全部事项'" variant="plain"
+          custom-style="margin-top: 16px;" @click="emit('emptyAction')" />
+      </template>
+    </wd-empty>
+    <wd-empty v-else-if="items.length === 0" :tip="english ? 'No tasks yet' : '暂无事项'"
+      icon="archive" :icon-size="32" custom-style="padding: 28px 16px;">
+      <template #bottom>
+        <wd-button v-if="editable" :text="english ? 'Create your first task' : '创建第一条事项'" variant="plain"
+          custom-style="margin-top: 16px;" @click="emit('emptyAction')" />
+      </template>
+    </wd-empty>
+    <view v-else-if="hasMore" class="task-results-footer">
+      <view>
+        <wd-button :text="english ? 'Load more' : '加载更多'" icon="down" variant="text" @click="emit('more')" />
+      </view>
+    </view>
+  </view>
+</template>
+
+<style>
+.task-results {
+  display: flex;
+  flex-direction: column;
+}
+
+.task-result {
+  border-top: 1px solid var(--kl-line);
+}
+
+.task-result-row {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  min-height: 48px;
+  padding: 3px 0;
+}
+
+.task-result-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  flex-shrink: 0;
+  margin-right: 10px;
+}
+
+.task-result-content {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  flex: 1;
+  min-width: 0;
+}
+
+.task-result-stacked {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.task-result-copy {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.task-result-copy-wide {
+  flex: 1;
+  margin-right: 16px;
+}
+
+.task-result-title {
+  color: var(--kl-ink);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 24px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.task-result-description {
+  color: var(--kl-muted);
+  font-size: 14px;
+  line-height: 21px;
+  margin-top: 3px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.task-result-complete {
+  color: var(--kl-caption);
+  font-weight: 500;
+}
+
+.task-result-meta {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  width: 344px;
+}
+
+.task-result-meta-mobile {
+  width: 100%;
+  margin-top: 3px;
+}
+
+.task-result-attributes {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  margin-right: 8px;
+}
+
+.task-result-divider {
+  width: 1px;
+  height: 11px;
+  margin: 0 9px;
+  background-color: var(--kl-line);
+}
+
+.task-result-label {
+  font-size: 13px;
+  line-height: 21px;
+  color: var(--kl-muted);
+}
+
+.task-result-done { color: var(--kl-brand); }
+.task-result-progress { color: var(--kl-blue); }
+.task-result-high { font-weight: bold; color: var(--kl-amber); }
+
+.task-result-date {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  min-width: 0;
+  flex-shrink: 1;
+}
+
+.task-result-date-copy {
+  margin-left: 6px;
+  flex-shrink: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.task-result-overdue { color: var(--kl-alert); font-weight: bold; }
+
+.task-results-footer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 20px 12px;
+  border-top: 1px solid var(--kl-line);
+}
+</style>

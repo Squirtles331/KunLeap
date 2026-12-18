@@ -1,0 +1,190 @@
+<script setup lang="ts">
+let name = 'KunLeap'
+// #ifdef WEB
+name = import.meta.env.KUNLEAP_APP_NAME
+// #endif
+
+function openAbout(): void {
+  uni.navigateTo({ url: '/pages/about/about' })
+}
+</script>
+
+<template>
+  <!-- #ifdef APP -->
+  <scroll-view style="flex: 1">
+  <!-- #endif -->
+  <view class="basic-home">
+    <view class="basic-home__bar">
+      <view class="basic-home__brand">
+        <!-- #ifdef WEB -->
+        <wd-icon name="/static/mark.svg" :size="32" />
+        <!-- #endif -->
+        <text class="basic-home__name">{{ name }}</text>
+        <!-- #ifdef WEB -->
+        <KlBuildInfo label="Basic" />
+        <!-- #endif -->
+      </view>
+    </view>
+    <view class="basic-home__main">
+      <view class="basic-home__card">
+        <!-- #ifdef WEB -->
+        <view class="basic-home__coast" />
+        <!-- #endif -->
+        <view class="basic-home__body">
+          <view class="basic-home__welcome">
+            <view class="basic-home__copy">
+              <text class="basic-home__title">欢迎使用 {{ name }}</text>
+              <text class="basic-home__intro">编辑 src/pages/index/index.uvue，开始定制首页。</text>
+            </view>
+            <wd-config-provider :theme-vars="{ primary6: '#087b68' }">
+              <wd-button text="关于应用" icon="info-circle" size="large" @click="openAbout" />
+            </wd-config-provider>
+          </view>
+          <view class="basic-home__facts">
+            <view class="basic-home__item">
+              <wd-icon name="code" color="#087b68" :size="22" />
+              <text class="basic-home__label">应用框架</text>
+              <text class="basic-home__value">uni-app x</text>
+            </view>
+            <!-- #ifdef WEB -->
+            <view class="basic-home__item">
+              <wd-icon name="desktop" color="#087b68" :size="22" />
+              <text class="basic-home__label">运行平台</text>
+              <text class="basic-home__value">H5</text>
+            </view>
+            <!-- #endif -->
+            <view class="basic-home__item">
+              <wd-icon name="apps" color="#087b68" :size="22" />
+              <text class="basic-home__label">组件库</text>
+              <text class="basic-home__value">Wot UI X</text>
+            </view>
+          </view>
+        </view>
+      </view>
+    </view>
+  </view>
+  <!-- #ifdef APP -->
+  </scroll-view>
+  <!-- #endif -->
+</template>
+
+<style>
+.basic-home {
+  min-height: 100%;
+  background-color: #f5f7f6;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.basic-home__bar {
+  background-color: #ffffff;
+  border-bottom: 1px solid #e0e9e5;
+  padding-top: env(safe-area-inset-top);
+}
+
+.basic-home__brand {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 960px;
+  min-height: 68px;
+  margin: 0 auto;
+  padding: 12px 18px;
+}
+
+.basic-home__name {
+  flex: 1;
+  font-size: 21px;
+  font-weight: bold;
+  color: #192f30;
+  margin: 0 10px;
+}
+
+.basic-home__main {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 28px 16px;
+}
+
+.basic-home__card {
+  border-radius: 20px;
+  overflow: hidden;
+  background-color: #ffffff;
+  border: 1px solid #dfe9e5;
+}
+
+/* #ifdef WEB */
+.basic-home__coast {
+  height: 186px;
+  background-color: #e4f5eb;
+  background-image: url('../../static/coast.svg');
+  background-size: cover;
+  background-position: right bottom;
+  background-repeat: no-repeat;
+}
+/* #endif */
+
+.basic-home__body {
+  padding: 26px 20px;
+}
+
+.basic-home__welcome {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.basic-home__copy {
+  display: flex;
+  flex-direction: column;
+  max-width: 100%;
+  margin-bottom: 16px;
+}
+
+.basic-home__title {
+  font-size: 26px;
+  line-height: 36px;
+  font-weight: bold;
+  color: #192f30;
+}
+
+.basic-home__intro {
+  margin-top: 8px;
+  font-size: 14px;
+  line-height: 22px;
+  color: #627875;
+}
+
+.basic-home__facts {
+  display: flex;
+  flex-direction: row;
+  margin-top: 20px;
+  border-top: 1px solid #e0e9e5;
+  padding-top: 24px;
+}
+
+.basic-home__item {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+}
+
+.basic-home__label {
+  font-size: 13px;
+  margin-top: 10px;
+  color: #627875;
+}
+
+.basic-home__value {
+  font-weight: bold;
+  font-size: 16px;
+  color: #192f30;
+  margin-top: 5px;
+}
+</style>

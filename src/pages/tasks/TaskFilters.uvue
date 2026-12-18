@@ -1,0 +1,419 @@
+<script setup lang="ts">
+import { computed, onUnmounted, shallowRef, watch } from 'vue'
+import type { TaskPriority, TaskQuery, TaskStatus } from '../../types/demo-task'
+import { dueWindow, firstTaskDay, lastTaskDay, selectedTaskDay, taskDayTimestamp } from '../../types/task-date'
+import type { DueWindow } from '../../types/task-date'
+import { taskPriorityLabel } from '../../types/task-label'
+
+type TaskFiltersProps = {
+  datesEnabled: boolean
+  english: boolean
+  active: boolean
+  compact: boolean
+  filters: TaskQuery
+}
+type TaskFiltersEmits = { apply: [query: TaskQuery] }
+type SearchConfirmation = { value: string }
+type StatusOption = { value: TaskStatus | null, zh: string, en: string }
+type PriorityOption = { value: TaskPriority | null, zh: string, en: string }
+
+const props = defineProps<TaskFiltersProps>()
+const emit = defineEmits<TaskFiltersEmits>()
+const statuses: StatusOption[] = [
+  { value: null, zh: '全部', en: 'All' },
+  { value: 'pending', zh: '待处理', en: 'Pending' },
+  { value: 'in_progress', zh: '进行中', en: 'Active' },
+  { value: 'done', zh: '已完成', en: 'Done' },
+]
+const priorities: PriorityOption[] = [
+  { value: null, zh: '不限', en: 'Any' },
+  { value: 'high', zh: '高', en: 'High' },
+  { value: 'normal', zh: '普通', en: 'Normal' },
+  { value: 'low', zh: '低', en: 'Low' },
+]
+type DayOption = { value: DueWindow, zh: string, en: string }
+const dueChoices: DayOption[] = [
+  { value: 'past', zh: '今天前', en: 'Past' },
+  { value: 'today', zh: '今天', en: 'Today' },
+  { value: 'week', zh: '今起7天', en: '7 days' },
+  { value: 'undated', zh: '无日期', en: 'No date' },
+]
+
+function readDates(query: TaskQuery): TaskQuery {
+  if (query.undated === '1') return { undated: '1' }
+  if (query.dueDate != null) return { dueDate: query.dueDate }
+  if (query.dueFrom != null && query.dueTo != null) return { dueFrom: query.dueFrom, dueTo: query.dueTo }
+  if (query.dueTo != null) return { dueTo: query.dueTo }
+  return {}
+}
+
+const dates = shallowRef<TaskQuery>(readDates(props.filters))
+const datesOpen = shallowRef(false)
+const choosingDay = shallowRef(false)
+const today = shallowRef(new Date())
+const dateText = computed((): string => {
+  const query = dates.value
+  if (query.undated === '1') return props.english ? 'No due date' : '未设日期'
+  if (query.dueDate != null) return query.dueDate
+  if (query.dueTo == null) return ''
+  if (query.dueFrom == null) return (props.english ? 'Through ' : '截至 ') + query.dueTo
+  return query.dueFrom + ' – ' + query.dueTo
+})
+const keyword = shallowRef(props.filters.keyword ?? '')
+const status = shallowRef<TaskStatus | null>(props.filters.status ?? null)
+const priority = shallowRef<TaskPriority | null>(props.filters.priority ?? null)
+const expanded = shallowRef(false)
+const focused = shallowRef(false)
+const actionStyle = computed((): string => props.compact ? 'padding: 0 2px;' : 'padding: 0 6px;')
+const hasConditions = computed((): boolean => status.value !== null || priority.value !== null ||
+  props.filters.keyword != null || keyword.value.length > 0 || dateText.value.length > 0)
+const priorityLabel = computed((): string => {
+  if (priority.value === null || expanded.value) return props.english ? 'Priority' : '优先级'
+  return taskPriorityLabel(priority.value, props.english) + (props.english ? ' priority' : '优先级')
+})
+let searchTimer: number | null = null
+
+function clearSearchTimer(): void {
+  if (searchTimer !== null) clearTimeout(searchTimer)
+  searchTimer = null
+}
+
+function apply(value: string): void {
+  clearSearchTimer()
+  if (!props.active) return
+  const query: TaskQuery = readDates(dates.value)
+  const search = value.trim()
+  if (search.length > 0) query.keyword = search
+  if (status.value !== null) query.status = status.value
+  if (priority.value !== null) query.priority = priority.value
+  emit('apply', query)
+}
+
+function confirmSearch(detail: SearchConfirmation): void {
+  // confirm 携带此刻的输入值，最后一个 v-model 更新可能还在排队。
+  keyword.value = detail.value
+  apply(detail.value)
+}
+
+function submitSearch(): void {
+  if (!props.active) return
+  clearSearchTimer()
+  // #ifdef WEB
+  // H5 5.37 的 input 有 100 ms 节流，按钮在最后一次输入送达后再取词。
+  searchTimer = setTimeout(() => { apply(keyword.value) }, 110)
+  // #endif
+  // #ifndef WEB
+  apply(keyword.value)
+  // #endif
+}
+
+function changeStatus(value: TaskStatus | null): void {
+  if (status.value === value) return
+  status.value = value
+  submitSearch()
+}
+
+function changePriority(value: TaskPriority | null): void {
+  if (priority.value === value) return
+  priority.value = value
+  submitSearch()
+}
+
+function showPriority(): void {
+  datesOpen.value = false
+  expanded.value = !expanded.value
+}
+
+function showDates(): void {
+  today.value = new Date()
+  expanded.value = false
+  datesOpen.value = !datesOpen.value
+}
+
+function selected(choice: DueWindow): boolean {
+  const query = dueWindow(choice, today.value)
+  return query.dueDate === dates.value.dueDate && query.dueFrom === dates.value.dueFrom &&
+    query.dueTo === dates.value.dueTo && query.undated === dates.value.undated
+}
+
+function changeDates(query: TaskQuery): void {
+  if (!props.active || !props.datesEnabled) return
+  dates.value = query
+  datesOpen.value = false
+  // 选日后可以立即点新建，须同步提交日期，避免导航带入上一次的筛选。
+  apply(keyword.value)
+}
+
+function chooseWindow(choice: DueWindow): void {
+  today.value = new Date()
+  changeDates(selected(choice) ? {} : dueWindow(choice, today.value))
+}
+
+function chooseDay(value: string | number | (string | number)[]): void {
+  const day = selectedTaskDay(value)
+  if (day.length > 0) changeDates({ dueDate: day })
+}
+
+function resetFilters(): void {
+  datesOpen.value = false
+  clearSearchTimer()
+  expanded.value = false
+  emit('apply', {})
+}
+
+// 清空结果页的条件，以及离开时取消的延迟搜索，都按已提交条件同步控件。
+function syncFilters(): void {
+  dates.value = readDates(props.filters)
+  keyword.value = props.filters.keyword ?? ''
+  status.value = props.filters.status ?? null
+  priority.value = props.filters.priority ?? null
+}
+watch(() => props.filters, () => { syncFilters() })
+watch(() => props.active, active => {
+  if (active) return
+  choosingDay.value = false
+  datesOpen.value = false
+  clearSearchTimer()
+  syncFilters()
+})
+onUnmounted(() => { clearSearchTimer() })
+</script>
+
+<template>
+  <view class="task-filters" :aria-label="english ? 'Search and filters' : '搜索和筛选'">
+    <view class="task-filter-toolbar" :class="{ 'task-filter-stacked': compact }">
+      <view class="task-filter-search" :class="{ 'task-filter-search-wide': !compact }">
+        <view class="task-filter-input" :class="{ 'task-filter-focused': focused }">
+          <wd-input
+            v-model="keyword"
+            :placeholder="english ? 'Search task titles' : '搜索事项标题'"
+            compact
+            clearable
+            prefix-icon="search-line"
+            confirm-type="search"
+            @focus="focused = true"
+            @blur="focused = false"
+            @clear="apply('')"
+            @confirm="confirmSearch"
+          />
+        </view>
+        <wd-button :text="english ? 'Search' : '搜索'" variant="soft" @click="submitSearch" />
+      </view>
+      <view class="task-filter-actions" :class="{ 'task-filter-actions-mobile': compact, 'task-filter-actions-wide': !compact }">
+        <wd-button
+          :text="priorityLabel"
+          :icon="expanded ? 'up' : (compact && priority !== null ? '' : 'filter')"
+          :variant="expanded || priority !== null ? 'soft' : 'text'"
+          :type="expanded || priority !== null ? 'primary' : 'info'"
+          :custom-style="actionStyle"
+          :aria-expanded="expanded"
+          @click="showPriority"
+        />
+        <wd-button
+          v-if="datesEnabled"
+          :text="english ? 'Due' : '到期日'"
+          icon="calendar-line"
+          :type="datesOpen || dateText.length > 0 ? 'primary' : 'info'"
+          :variant="datesOpen || dateText.length > 0 ? 'soft' : 'text'"
+          :custom-style="actionStyle"
+          :aria-expanded="datesOpen"
+          @click="showDates"
+        />
+        <wd-button
+          :text="english ? (compact ? 'Refresh' : 'Refresh tasks') : '刷新事项'"
+          icon="refresh"
+          type="info"
+          variant="text"
+          :custom-style="actionStyle"
+          @click="submitSearch"
+        />
+      </view>
+    </view>
+    <view v-if="expanded" class="task-priorities" :aria-label="english ? 'Priority' : '优先级'">
+      <view v-for="item in priorities" :key="item.zh" class="task-filter-option">
+        <wd-button
+          :text="english ? item.en : item.zh"
+          :type="priority === item.value ? 'primary' : 'info'"
+          :variant="priority === item.value ? 'soft' : 'text'"
+          :aria-pressed="priority === item.value"
+          custom-style="padding: 0;"
+          block
+          @click="changePriority(item.value)"
+        />
+      </view>
+    </view>
+    <view v-if="datesEnabled" v-show="datesOpen" class="task-date-options">
+      <view class="task-date-presets">
+        <view v-for="choice in dueChoices" :key="choice.value" class="task-filter-option">
+          <wd-button
+            :text="english ? choice.en : choice.zh"
+            :type="selected(choice.value) ? 'primary' : 'info'"
+            :variant="selected(choice.value) ? 'soft' : 'text'"
+            :aria-pressed="selected(choice.value)"
+            custom-style="padding: 0; font-size: 14px;"
+            block
+            @click="chooseWindow(choice.value)"
+          />
+        </view>
+      </view>
+      <wd-button custom-class="task-date-picker" icon="calendar-line" variant="text" block
+        :text="english ? 'Pick a date' : '选择具体日期'" @click="choosingDay = true" />
+    </view>
+    <wd-datetime-picker v-if="datesEnabled" v-model:visible="choosingDay" type="date"
+      :title="english ? 'Due date' : '到期日期'" :model-value="taskDayTimestamp(dates.dueDate ?? '', today)"
+      :min-date="firstTaskDay" :max-date="lastTaskDay" @confirm="chooseDay($event.value)" />
+    <view v-if="hasConditions" class="task-filter-summary">
+      <view v-if="dateText.length > 0" class="task-due-chip" role="button" tabindex="0"
+        :aria-label="english ? 'Clear date' : '清除日期'" @click="changeDates({})" @keydown.enter="changeDates({})">
+        <text class="task-due-label">{{ dateText }}</text>
+        <wd-icon name="close" :size="14" color="var(--kl-brand)" />
+      </view>
+      <wd-button
+        :text="english ? 'Reset' : '重置筛选'"
+        variant="text"
+        size="small"
+        :custom-style="actionStyle"
+        @click="resetFilters"
+      />
+    </view>
+    <view class="task-status-tabs" :aria-label="english ? 'Status' : '状态'">
+      <view v-for="item in statuses" :key="item.zh" class="task-filter-option">
+        <wd-button
+          :text="english ? item.en : item.zh"
+          :type="status === item.value ? 'primary' : 'info'"
+          :aria-pressed="status === item.value"
+          variant="text"
+          custom-style="padding: 0;"
+          block
+          @click="changeStatus(item.value)"
+        />
+        <view class="task-filter-indicator" :class="{ 'task-filter-selected': status === item.value }" />
+      </view>
+    </view>
+  </view>
+</template>
+
+<style>
+.task-filters {
+  display: flex;
+  flex-direction: column;
+  padding: 16px 14px 0;
+}
+.task-filter-toolbar {
+  display: flex;
+  flex-direction: row;
+  margin-bottom: 4px;
+}
+.task-filter-stacked {
+  flex-direction: column;
+  margin-bottom: 0;
+}
+.task-filter-search {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+}
+.task-filter-search-wide {
+  flex: 1;
+  min-width: 0;
+  margin-right: 12px;
+}
+.task-filter-input {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  box-sizing: border-box;
+  margin-right: 8px;
+  padding: 0 12px;
+  background-color: var(--kl-faint);
+  border-radius: 10px;
+  border: 1px solid var(--kl-line);
+}
+.task-filter-focused {
+  background-color: var(--kl-panel);
+  border-color: var(--kl-brand);
+}
+.task-filter-actions {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+.task-filter-actions-mobile {
+  margin-top: 4px;
+}
+.task-filter-actions-wide {
+  min-width: 306px;
+}
+.task-priorities {
+  display: flex;
+  flex-direction: row;
+  align-self: flex-end;
+  width: 100%;
+  max-width: 396px;
+  margin: 4px 0 8px;
+  background-color: var(--kl-faint);
+  border-radius: 10px;
+}
+.task-date-options {
+  display: flex;
+  flex-direction: column;
+  background-color: var(--kl-faint);
+  margin: 4px 0 8px;
+  border-radius: 12px;
+  padding: 4px;
+}
+.task-date-presets {
+  display: flex;
+  flex-direction: row;
+  justify-content: space-around;
+}
+.task-filter-summary {
+  display: flex;
+  flex-direction: row;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  align-items: center;
+  margin: 2px 0;
+}
+.task-due-chip {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  padding: 0 9px;
+  border-radius: 9px;
+  min-height: 36px;
+  margin-right: auto;
+  background-color: var(--kl-tint);
+}
+.task-due-label {
+  color: var(--kl-brand);
+  font-size: 13px;
+  line-height: 20px;
+  margin-right: 6px;
+}
+.task-status-tabs {
+  display: flex;
+  flex-direction: row;
+}
+.task-filter-option {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  max-width: 112px;
+}
+.task-filter-indicator {
+  width: 28px;
+  height: 3px;
+  align-self: center;
+  border-radius: 2px;
+}
+.task-filter-selected {
+  background-color: var(--kl-brand);
+}
+</style>

@@ -1,0 +1,52 @@
+<script setup lang="ts">
+import { computed } from 'vue'
+import type { TaskStats, TaskStatus } from '../types/demo-task'
+import { taskStatusLabel } from '../types/task-label'
+
+type SummaryProps = { stats: TaskStats; english: boolean; interactive: boolean }
+type SummaryEvents = { filter: [status: TaskStatus] }
+const emit = defineEmits<SummaryEvents>()
+type LegendItem = { status: TaskStatus; color: string }
+const props = defineProps<SummaryProps>()
+function filter(status: TaskStatus): void {
+  if (props.interactive) emit('filter', status)
+}
+
+const legend: LegendItem[] = [
+  { status: 'done', color: '#169881' },
+  { status: 'in_progress', color: '#73b6ed' },
+  { status: 'pending', color: '#ffbe5f' },
+]
+const percent = computed(() => props.stats.total === 0 ? 0 : Math.round(100 * props.stats.done / props.stats.total))
+
+</script>
+
+<template>
+  <view class="kl-chart">
+    <wd-circle :model-value="percent" :size="124" :stroke-width="12" color="#169881" layer-color="#dbece7">
+      <wd-text custom-class="kl-ring-total" :text="percent + '%'" bold size="28px" line-height="34px" color="var(--kl-ink)" />
+      <wd-text :text="english ? 'Complete' : '完成率'" size="12px" color="var(--kl-muted)" />
+    </wd-circle>
+    <view class="kl-legend">
+      <view v-for="item in legend" :key="item.status" class="kl-series"
+        :role="interactive ? 'button' : 'group'" :tabindex="interactive ? 0 : -1"
+        @click="filter(item.status)" @keydown.enter="filter(item.status)" @keydown.space.prevent="filter(item.status)">
+        <view class="kl-dot" :style="{ backgroundColor: item.color }" />
+        <text class="kl-series-label">{{ taskStatusLabel(item.status, english) }}</text>
+        <text class="kl-series-count">{{ stats[item.status] }}</text>
+        <wd-icon v-if="interactive" name="right" :size="13" color="var(--kl-muted)" />
+      </view>
+    </view>
+  </view>
+</template>
+
+<style>
+.kl-chart, .kl-series { display: flex; flex-direction: row; align-items: center; }
+.kl-chart { justify-content: space-around; margin: 20px 0 6px; }
+.kl-legend { flex: 1; max-width: 160px; margin-left: 12px; }
+.kl-series-count { margin-right: 6px; }
+.kl-series { min-height: 44px; }
+.kl-dot { width: 9px; height: 9px; border-radius: 5px; margin-right: 6px; }
+.kl-series-label { font-size: 14px; flex: 1; color: var(--kl-muted); }
+.kl-series-count { font-size: 16px; color: var(--kl-ink); font-weight: 600; }
+</style>

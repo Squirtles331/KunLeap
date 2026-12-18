@@ -1,0 +1,729 @@
+{
+	"version": "2.5.1",
+	"mode": "H5 VDOM",
+	"treeShaking": false,
+	"browser": "159.0.8154.59",
+	"components": {
+		"wd-action-sheet": {
+			"h5": "PASS",
+			"mp-weixin": "NOT_RUN",
+			"app-android": "NOT_RUN",
+			"app-ios": "NOT_RUN",
+			"note": "点击后可见 .wd-action-sheet__title · 可用操作"
+		},
+		"wd-avatar": {
+			"h5": "PASS",
+			"mp-weixin": "NOT_RUN",
+			"app-android": "NOT_RUN",
+			"app-ios": "NOT_RUN",
+			"note": "可见 .wd-avatar · 陈"
+		},
+		"wd-avatar-group": {
+			"h5": "PASS",
+			"mp-weixin": "NOT_RUN",
+			"app-android": "NOT_RUN",
+			"app-ios": "NOT_RUN",
+			"note": "可见 .wd-avatar-group .wd-avatar · 陈"
+		},
+		"wd-backtop": {
+			"h5": "PASS",
+			"mp-weixin": "NOT_RUN",
+			"app-android": "NOT_RUN",
+			"app-ios": "NOT_RUN",
+			"note": "滚动后可见 .wd-backtop · 点击回到顶部"
+		},
+		"wd-badge": {
+			"h5": "PASS",
+			"mp-weixin": "NOT_RUN",
+			"app-android": "NOT_RUN",
+			"app-ios": "NOT_RUN",
+			"note": "可见 .wd-badge · 8"
+		},
+		"wd-bar-code": {
+			"h5": "PASS",
+			"mp-weixin": "NOT_RUN",
+			"app-android": "NOT_RUN",
+			"app-ios": "NOT_RUN",
+			"note": "可见 .wd-bar-code canvas · 已检查画布像素"
+		},
+		"wd-button": {
+			"h5": "PASS",
+			"mp-weixin": "NOT_RUN",
+			"app-android": "NOT_RUN",
+			"app-ios": "NOT_RUN",
+			"note": "点击后可见 .wd-button · 已加入 1 项"
+		},
+		"wd-calendar": {
+			"h5": "PASS",
+			"mp-weixin": "NOT_RUN",
+			"app-android": "NOT_RUN",
+			"app-ios": "NOT_RUN",
+			"note": "点击后可见 .wd-calendar-view"
+		},
+		"wd-calendar-view": {
+			"h5": "PASS",
+			"mp-weixin": "NOT_RUN",
+			"app-android": "NOT_RUN",
+			"app-ios": "NOT_RUN",
+			"note": "可见 .wd-calendar-view"
+		},
+		"wd-card": {
+			"h5": "PASS",
+			"mp-weixin": "NOT_RUN",
+			"app-android": "NOT_RUN",
+			"app-ios": "NOT_RUN",
+			"note": "可见 .wd-card · 完成本周阅读"
+		},
+		"wd-cascader": {
+			"h5": "PASS",
+			"mp-weixin": "NOT_RUN",
+			"app-android": "NOT_RUN",
+			"app-ios": "NOT_RUN",
+			"note": "点击后可见 .wd-cascader · 浙江"
+		},
+		"wd-cell": {
+			"h5": "PASS",
+			"mp-weixin": "NOT_RUN",
+			"app-android": "NOT_RUN",
+			"app-ios": "NOT_RUN",
+			"note": "可见 .wd-cell · 陈明"
+		},
+		"wd-cell-group": {
+			"h5": "PASS",
+			"mp-weixin": "NOT_RUN",
+			"app-android": "NOT_RUN",
+			"app-ios": "NOT_RUN",
+			"note": "可见 .wd-cell-group · 杭州"
+		},
+		"wd-checkbox": {
+			"h5": "PASS",
+			"mp-weixin": "NOT_RUN",
+			"app-android": "NOT_RUN",
+			"app-ios": "NOT_RUN",
+			"note": "点击后可见 .wd-checkbox · 当前值 · false"
+		},
+		"wd-checkbox-group": {
+			"h5": "PASS",
+			"mp-weixin": "NOT_RUN",
+			"app-android": "NOT_RUN",
+			"app-ios": "NOT_RUN",
+			"note": "可见 .wd-checkbox-group .wd-checkbox"
+		},
+		"wd-circle": {
+			"h5": "PASS",
+			"mp-weixin": "NOT_RUN",
+			"app-android": "NOT_RUN",
+			"app-ios": "NOT_RUN",
+			"note": "可见 .wd-circle · 72% · 已检查画布像素"
+		},
+		"wd-col": {
+			"h5": "PASS",
+			"mp-weixin": "NOT_RUN",
+			"app-android": "NOT_RUN",
+			"app-ios": "NOT_RUN",
+			"note": "可见 .wd-col · 左栏"
+		},
+		"wd-collapse": {
+			"h5": "PASS",
+			"mp-weixin": "NOT_RUN",
+			"app-android": "NOT_RUN",
+			"app-ios": "NOT_RUN",
+			"note": "可见 .wd-collapse"
+		},
+		"wd-collapse-item": {
+			"h5": "PASS",
+			"mp-weixin": "NOT_RUN",
+			"app-android": "NOT_RUN",
+			"app-ios": "NOT_RUN",
+			"note": "可见 .wd-collapse-item"
+		},
+		"wd-config-provider": {
+			"h5": "PASS",
+			"mp-weixin": "NOT_RUN",
+			"app-android": "NOT_RUN",
+			"app-ios": "NOT_RUN",
+			"note": "可见 .wd-config-provider .wd-button · 圆角按钮"
+		},
+		"wd-count-down": {
+			"h5": "PASS",
+			"mp-weixin": "NOT_RUN",
+			"app-android": "NOT_RUN",
+			"app-ios": "NOT_RUN",
+			"note": "可见 .wd-count-down"
+		},
+		"wd-count-to": {
+			"h5": "PASS",
+			"mp-weixin": "NOT_RUN",
+			"app-android": "NOT_RUN",
+			"app-ios": "NOT_RUN",
+			"note": "可见 .wd-count-to · 128"
+		},
+		"wd-curtain": {
+			"h5": "PASS",
+			"mp-weixin": "NOT_RUN",
+			"app-android": "NOT_RUN",
+			"app-ios": "NOT_RUN",
+			"note": "点击后可见 .wd-curtain"
+		},
+		"wd-datetime-picker": {
+			"h5": "PASS",
+			"mp-weixin": "NOT_RUN",
+			"app-android": "NOT_RUN",
+			"app-ios": "NOT_RUN",
+			"note": "点击后可见 .wd-datetime-picker__panel .wd-picker-view__column-item--active"
+		},
+		"wd-datetime-picker-view": {
+			"h5": "PASS",
+			"mp-weixin": "NOT_RUN",
+			"app-android": "NOT_RUN",
+			"app-ios": "NOT_RUN",
+			"note": "可见 .wd-picker-view__column-item--active"
+		},
+		"wd-dialog": {
+			"h5": "PASS",
+			"mp-weixin": "NOT_RUN",
+			"app-android": "NOT_RUN",
+			"app-ios": "NOT_RUN",
+			"note": "点击后可见 .wd-dialog · 明天见"
+		},
+		"wd-divider": {
+			"h5": "PASS",
+			"mp-weixin": "NOT_RUN",
+			"app-android": "NOT_RUN",
+			"app-ios": "NOT_RUN",
+			"note": "可见 .wd-divider · 本周"
+		},
+		"wd-drop-menu": {
+			"h5": "PASS",
+			"mp-weixin": "NOT_RUN",
+			"app-android": "NOT_RUN",
+			"app-ios": "NOT_RUN",
+			"note": "可见 .wd-drop-menu"
+		},
+		"wd-drop-menu-item": {
+			"h5": "PASS",
+			"mp-weixin": "NOT_RUN",
+			"app-android": "NOT_RUN",
+			"app-ios": "NOT_RUN",
+			"note": "点击后可见 .wd-drop-menu__option · 在售"
+		},
+		"wd-empty": {
+			"h5": "PASS",
+			"mp-weixin": "NOT_RUN",
+			"app-android": "NOT_RUN",
+			"app-ios": "NOT_RUN",
+			"note": "可见 .wd-empty · 暂无收藏"
+		},
+		"wd-fab": {
+			"h5": "PASS",
+			"mp-weixin": "NOT_RUN",
+			"app-android": "NOT_RUN",
+			"app-ios": "NOT_RUN",
+			"note": "可见 .wd-fab__trigger"
+		},
+		"wd-floating-panel": {
+			"h5": "PASS",
+			"mp-weixin": "NOT_RUN",
+			"app-android": "NOT_RUN",
+			"app-ios": "NOT_RUN",
+			"note": "可见 .wd-floating-panel · 附近门店"
+		},
+		"wd-form": {
+			"h5": "PASS",
+			"mp-weixin": "NOT_RUN",
+			"app-android": "NOT_RUN",
+			"app-ios": "NOT_RUN",
+			"note": "可见 .wd-form input"
+		},
+		"wd-form-item": {
+			"h5": "PASS",
+			"mp-weixin": "NOT_RUN",
+			"app-android": "NOT_RUN",
+			"app-ios": "NOT_RUN",
+			"note": "可见 .wd-form-item input"
+		},
+		"wd-gap": {
+			"h5": "PASS",
+			"mp-weixin": "NOT_RUN",
+			"app-android": "NOT_RUN",
+			"app-ios": "NOT_RUN",
+			"note": "可见 .wd-gap"
+		},
+		"wd-grid": {
+			"h5": "PASS",
+			"mp-weixin": "NOT_RUN",
+			"app-android": "NOT_RUN",
+			"app-ios": "NOT_RUN",
+			"note": "可见 .wd-grid · 首页"
+		},
+		"wd-grid-item": {
+			"h5": "PASS",
+			"mp-weixin": "NOT_RUN",
+			"app-android": "NOT_RUN",
+			"app-ios": "NOT_RUN",
+			"note": "可见 .wd-grid-item · 首页"
+		},
+		"wd-icon": {
+			"h5": "PASS",
+			"mp-weixin": "NOT_RUN",
+			"app-android": "NOT_RUN",
+			"app-ios": "NOT_RUN",
+			"note": "可见 .wd-icon"
+		},
+		"wd-image-preview": {
+			"h5": "PASS",
+			"mp-weixin": "NOT_RUN",
+			"app-android": "NOT_RUN",
+			"app-ios": "NOT_RUN",
+			"note": "点击后可见 .wd-image-preview img · 本地图片已解码"
+		},
+		"wd-img": {
+			"h5": "PASS",
+			"mp-weixin": "NOT_RUN",
+			"app-android": "NOT_RUN",
+			"app-ios": "NOT_RUN",
+			"note": "可见 .wd-img img · 本地图片已解码"
+		},
+		"wd-img-cropper": {
+			"h5": "PASS",
+			"mp-weixin": "NOT_RUN",
+			"app-android": "NOT_RUN",
+			"app-ios": "NOT_RUN",
+			"note": "点击后可见 .wd-img-cropper__img img · 本地图片已解码"
+		},
+		"wd-index-anchor": {
+			"h5": "PASS",
+			"mp-weixin": "NOT_RUN",
+			"app-android": "NOT_RUN",
+			"app-ios": "NOT_RUN",
+			"note": "可见 .wd-index-anchor · A"
+		},
+		"wd-index-bar": {
+			"h5": "PASS",
+			"mp-weixin": "NOT_RUN",
+			"app-android": "NOT_RUN",
+			"app-ios": "NOT_RUN",
+			"note": "可见 .wd-index-bar · 安徽"
+		},
+		"wd-input": {
+			"h5": "PASS",
+			"mp-weixin": "NOT_RUN",
+			"app-android": "NOT_RUN",
+			"app-ios": "NOT_RUN",
+			"note": "可见 .wd-input input · 输入并回写"
+		},
+		"wd-input-number": {
+			"h5": "PASS",
+			"mp-weixin": "NOT_RUN",
+			"app-android": "NOT_RUN",
+			"app-ios": "NOT_RUN",
+			"note": "可见 .wd-input-number"
+		},
+		"wd-keyboard": {
+			"h5": "PASS",
+			"mp-weixin": "NOT_RUN",
+			"app-android": "NOT_RUN",
+			"app-ios": "NOT_RUN",
+			"note": "点击后可见 .wd-keyboard .wd-key"
+		},
+		"wd-loading": {
+			"h5": "PASS",
+			"mp-weixin": "NOT_RUN",
+			"app-android": "NOT_RUN",
+			"app-ios": "NOT_RUN",
+			"note": "可见 .wd-loading · 正在加载"
+		},
+		"wd-loadmore": {
+			"h5": "PASS",
+			"mp-weixin": "NOT_RUN",
+			"app-android": "NOT_RUN",
+			"app-ios": "NOT_RUN",
+			"note": "可见 .wd-loadmore · 已经到底了"
+		},
+		"wd-navbar": {
+			"h5": "PASS",
+			"mp-weixin": "NOT_RUN",
+			"app-android": "NOT_RUN",
+			"app-ios": "NOT_RUN",
+			"note": "可见 .wd-navbar · 我的日程"
+		},
+		"wd-navbar-capsule": {
+			"h5": "PASS",
+			"mp-weixin": "NOT_RUN",
+			"app-android": "NOT_RUN",
+			"app-ios": "NOT_RUN",
+			"note": "可见 .wd-navbar-capsule"
+		},
+		"wd-notice-bar": {
+			"h5": "PASS",
+			"mp-weixin": "NOT_RUN",
+			"app-android": "NOT_RUN",
+			"app-ios": "NOT_RUN",
+			"note": "可见 .wd-notice-bar · 门店周六开放"
+		},
+		"wd-notify": {
+			"h5": "PASS",
+			"mp-weixin": "NOT_RUN",
+			"app-android": "NOT_RUN",
+			"app-ios": "NOT_RUN",
+			"note": "点击后可见 .wd-notify · 提交成功"
+		},
+		"wd-overlay": {
+			"h5": "PASS",
+			"mp-weixin": "NOT_RUN",
+			"app-android": "NOT_RUN",
+			"app-ios": "NOT_RUN",
+			"note": "点击后可见 .wd-overlay · 点击关闭遮罩"
+		},
+		"wd-pagination": {
+			"h5": "PASS",
+			"mp-weixin": "NOT_RUN",
+			"app-android": "NOT_RUN",
+			"app-ios": "NOT_RUN",
+			"note": "可见 .wd-pagination"
+		},
+		"wd-password-input": {
+			"h5": "PASS",
+			"mp-weixin": "NOT_RUN",
+			"app-android": "NOT_RUN",
+			"app-ios": "NOT_RUN",
+			"note": "可见 .wd-password-input"
+		},
+		"wd-picker": {
+			"h5": "PASS",
+			"mp-weixin": "NOT_RUN",
+			"app-android": "NOT_RUN",
+			"app-ios": "NOT_RUN",
+			"note": "点击后可见 .wd-picker-view"
+		},
+		"wd-picker-view": {
+			"h5": "PASS",
+			"mp-weixin": "NOT_RUN",
+			"app-android": "NOT_RUN",
+			"app-ios": "NOT_RUN",
+			"note": "可见 .wd-picker-view"
+		},
+		"wd-popover": {
+			"h5": "PASS",
+			"mp-weixin": "NOT_RUN",
+			"app-android": "NOT_RUN",
+			"app-ios": "NOT_RUN",
+			"note": "点击后可见 .wd-popover__inner · 复制链接"
+		},
+		"wd-popup": {
+			"h5": "PASS",
+			"mp-weixin": "NOT_RUN",
+			"app-android": "NOT_RUN",
+			"app-ios": "NOT_RUN",
+			"note": "点击后可见 .wd-popup__panel · 弹出内容 · 关闭弹层"
+		},
+		"wd-portal-host": {
+			"h5": "PASS",
+			"mp-weixin": "NOT_RUN",
+			"app-android": "NOT_RUN",
+			"app-ios": "NOT_RUN",
+			"note": "可见 .wd-portal-host .lab-layer · 已挂载到页面宿主"
+		},
+		"wd-progress": {
+			"h5": "PASS",
+			"mp-weixin": "NOT_RUN",
+			"app-android": "NOT_RUN",
+			"app-ios": "NOT_RUN",
+			"note": "可见 .wd-progress · 65"
+		},
+		"wd-qr-code": {
+			"h5": "PASS",
+			"mp-weixin": "NOT_RUN",
+			"app-android": "NOT_RUN",
+			"app-ios": "NOT_RUN",
+			"note": "可见 .wd-qr-code canvas · 已检查画布像素"
+		},
+		"wd-radio": {
+			"h5": "PASS",
+			"mp-weixin": "NOT_RUN",
+			"app-android": "NOT_RUN",
+			"app-ios": "NOT_RUN",
+			"note": "点击后可见 .wd-radio · 当前值 · bus"
+		},
+		"wd-radio-group": {
+			"h5": "PASS",
+			"mp-weixin": "NOT_RUN",
+			"app-android": "NOT_RUN",
+			"app-ios": "NOT_RUN",
+			"note": "点击后可见 .wd-radio-group · 当前值 · bus"
+		},
+		"wd-rate": {
+			"h5": "PASS",
+			"mp-weixin": "NOT_RUN",
+			"app-android": "NOT_RUN",
+			"app-ios": "NOT_RUN",
+			"note": "可见 .wd-rate"
+		},
+		"wd-resize": {
+			"h5": "PASS",
+			"mp-weixin": "NOT_RUN",
+			"app-android": "NOT_RUN",
+			"app-ios": "NOT_RUN",
+			"note": "可见 .wd-resize__container · 可调整宽度的内容"
+		},
+		"wd-rich-text": {
+			"h5": "PASS",
+			"mp-weixin": "NOT_RUN",
+			"app-android": "NOT_RUN",
+			"app-ios": "NOT_RUN",
+			"note": "可见 .wd-rich-text · 计划"
+		},
+		"wd-root-portal": {
+			"h5": "PASS",
+			"mp-weixin": "NOT_RUN",
+			"app-android": "NOT_RUN",
+			"app-ios": "NOT_RUN",
+			"note": "可见 .wd-root-portal .lab-layer · 已挂载到页面宿主"
+		},
+		"wd-row": {
+			"h5": "PASS",
+			"mp-weixin": "NOT_RUN",
+			"app-android": "NOT_RUN",
+			"app-ios": "NOT_RUN",
+			"note": "可见 .wd-row · 右栏"
+		},
+		"wd-search": {
+			"h5": "PASS",
+			"mp-weixin": "NOT_RUN",
+			"app-android": "NOT_RUN",
+			"app-ios": "NOT_RUN",
+			"note": "可见 .wd-search input · 输入并回写"
+		},
+		"wd-segmented": {
+			"h5": "PASS",
+			"mp-weixin": "NOT_RUN",
+			"app-android": "NOT_RUN",
+			"app-ios": "NOT_RUN",
+			"note": "点击后可见 .wd-segmented · 当前值 · 月"
+		},
+		"wd-select-picker": {
+			"h5": "PASS",
+			"mp-weixin": "NOT_RUN",
+			"app-android": "NOT_RUN",
+			"app-ios": "NOT_RUN",
+			"note": "点击后可见 .wd-select-picker · 杭州"
+		},
+		"wd-sidebar": {
+			"h5": "PASS",
+			"mp-weixin": "NOT_RUN",
+			"app-android": "NOT_RUN",
+			"app-ios": "NOT_RUN",
+			"note": "点击后可见 .wd-sidebar · 当前值 · tea"
+		},
+		"wd-sidebar-item": {
+			"h5": "PASS",
+			"mp-weixin": "NOT_RUN",
+			"app-android": "NOT_RUN",
+			"app-ios": "NOT_RUN",
+			"note": "点击后可见 .wd-sidebar-item · 当前值 · tea"
+		},
+		"wd-signature": {
+			"h5": "PASS",
+			"mp-weixin": "NOT_RUN",
+			"app-android": "NOT_RUN",
+			"app-ios": "NOT_RUN",
+			"note": "可见 .wd-signature canvas · 触控签名 · 已检查画布像素"
+		},
+		"wd-skeleton": {
+			"h5": "PASS",
+			"mp-weixin": "NOT_RUN",
+			"app-android": "NOT_RUN",
+			"app-ios": "NOT_RUN",
+			"note": "可见 .wd-skeleton__row"
+		},
+		"wd-slide-verify": {
+			"h5": "PASS",
+			"mp-weixin": "NOT_RUN",
+			"app-android": "NOT_RUN",
+			"app-ios": "NOT_RUN",
+			"note": "可见 .wd-slide-verify · 向右滑动"
+		},
+		"wd-slider": {
+			"h5": "PASS",
+			"mp-weixin": "NOT_RUN",
+			"app-android": "NOT_RUN",
+			"app-ios": "NOT_RUN",
+			"note": "可见 .wd-slider"
+		},
+		"wd-sort-button": {
+			"h5": "PASS",
+			"mp-weixin": "NOT_RUN",
+			"app-android": "NOT_RUN",
+			"app-ios": "NOT_RUN",
+			"note": "可见 .wd-sort-button"
+		},
+		"wd-step": {
+			"h5": "PASS",
+			"mp-weixin": "NOT_RUN",
+			"app-android": "NOT_RUN",
+			"app-ios": "NOT_RUN",
+			"note": "可见 .wd-step · 下单"
+		},
+		"wd-steps": {
+			"h5": "PASS",
+			"mp-weixin": "NOT_RUN",
+			"app-android": "NOT_RUN",
+			"app-ios": "NOT_RUN",
+			"note": "可见 .wd-steps · 配送"
+		},
+		"wd-sticky": {
+			"h5": "PASS",
+			"mp-weixin": "NOT_RUN",
+			"app-android": "NOT_RUN",
+			"app-ios": "NOT_RUN",
+			"note": "可见 .wd-sticky · 置顶信息"
+		},
+		"wd-sticky-box": {
+			"h5": "PASS",
+			"mp-weixin": "NOT_RUN",
+			"app-android": "NOT_RUN",
+			"app-ios": "NOT_RUN",
+			"note": "可见 .wd-sticky-box · 分组信息"
+		},
+		"wd-swipe-action": {
+			"h5": "PASS",
+			"mp-weixin": "NOT_RUN",
+			"app-android": "NOT_RUN",
+			"app-ios": "NOT_RUN",
+			"note": "可见 .wd-swipe-action · 向左滑动"
+		},
+		"wd-swiper": {
+			"h5": "PASS",
+			"mp-weixin": "NOT_RUN",
+			"app-android": "NOT_RUN",
+			"app-ios": "NOT_RUN",
+			"note": "可见 .wd-swiper img · 本地图片已解码"
+		},
+		"wd-swiper-nav": {
+			"h5": "PASS",
+			"mp-weixin": "NOT_RUN",
+			"app-android": "NOT_RUN",
+			"app-ios": "NOT_RUN",
+			"note": "可见 .wd-swiper-nav"
+		},
+		"wd-switch": {
+			"h5": "PASS",
+			"mp-weixin": "NOT_RUN",
+			"app-android": "NOT_RUN",
+			"app-ios": "NOT_RUN",
+			"note": "点击后可见 .wd-switch · 已开启"
+		},
+		"wd-tab": {
+			"h5": "PASS",
+			"mp-weixin": "NOT_RUN",
+			"app-android": "NOT_RUN",
+			"app-ios": "NOT_RUN",
+			"note": "点击后可见 .wd-tab:has-text(\"用户访谈\") · 当前值 · next"
+		},
+		"wd-tabbar": {
+			"h5": "PASS",
+			"mp-weixin": "NOT_RUN",
+			"app-android": "NOT_RUN",
+			"app-ios": "NOT_RUN",
+			"note": "点击后可见 .wd-tabbar · 当前值 · two"
+		},
+		"wd-tabbar-item": {
+			"h5": "PASS",
+			"mp-weixin": "NOT_RUN",
+			"app-android": "NOT_RUN",
+			"app-ios": "NOT_RUN",
+			"note": "点击后可见 .wd-tabbar-item · 当前值 · two"
+		},
+		"wd-table": {
+			"h5": "PASS",
+			"mp-weixin": "NOT_RUN",
+			"app-android": "NOT_RUN",
+			"app-ios": "NOT_RUN",
+			"note": "可见 .wd-table · 杭州"
+		},
+		"wd-table-column": {
+			"h5": "PASS",
+			"mp-weixin": "NOT_RUN",
+			"app-android": "NOT_RUN",
+			"app-ios": "NOT_RUN",
+			"note": "可见 .wd-table__value · 杭州"
+		},
+		"wd-tabs": {
+			"h5": "PASS",
+			"mp-weixin": "NOT_RUN",
+			"app-android": "NOT_RUN",
+			"app-ios": "NOT_RUN",
+			"note": "点击后可见 .wd-tabs · 当前值 · next"
+		},
+		"wd-tag": {
+			"h5": "PASS",
+			"mp-weixin": "NOT_RUN",
+			"app-android": "NOT_RUN",
+			"app-ios": "NOT_RUN",
+			"note": "可见 .wd-tag · 已确认"
+		},
+		"wd-text": {
+			"h5": "PASS",
+			"mp-weixin": "NOT_RUN",
+			"app-android": "NOT_RUN",
+			"app-ios": "NOT_RUN",
+			"note": "可见 .wd-text · 一段说明"
+		},
+		"wd-textarea": {
+			"h5": "PASS",
+			"mp-weixin": "NOT_RUN",
+			"app-android": "NOT_RUN",
+			"app-ios": "NOT_RUN",
+			"note": "可见 .wd-textarea textarea · 输入并回写"
+		},
+		"wd-toast": {
+			"h5": "PASS",
+			"mp-weixin": "NOT_RUN",
+			"app-android": "NOT_RUN",
+			"app-ios": "NOT_RUN",
+			"note": "点击后可见 .wd-toast · 操作成功"
+		},
+		"wd-tooltip": {
+			"h5": "PASS",
+			"mp-weixin": "NOT_RUN",
+			"app-android": "NOT_RUN",
+			"app-ios": "NOT_RUN",
+			"note": "点击后可见 .wd-tooltip__inner · 保存后可继续修改"
+		},
+		"wd-tour": {
+			"h5": "PASS",
+			"mp-weixin": "NOT_RUN",
+			"app-android": "NOT_RUN",
+			"app-ios": "NOT_RUN",
+			"note": "点击后可见 .wd-tour · 先看这里"
+		},
+		"wd-transition": {
+			"h5": "PASS",
+			"mp-weixin": "NOT_RUN",
+			"app-android": "NOT_RUN",
+			"app-ios": "NOT_RUN",
+			"note": "可见 .wd-transition · 淡入内容"
+		},
+		"wd-upload": {
+			"h5": "PASS",
+			"mp-weixin": "NOT_RUN",
+			"app-android": "NOT_RUN",
+			"app-ios": "NOT_RUN",
+			"note": "可见 .wd-upload"
+		},
+		"wd-video-preview": {
+			"h5": "PASS",
+			"mp-weixin": "NOT_RUN",
+			"app-android": "NOT_RUN",
+			"app-ios": "NOT_RUN",
+			"note": "点击后可见 .wd-video-preview video · 已播放本地视频"
+		},
+		"wd-watermark": {
+			"h5": "PASS",
+			"mp-weixin": "NOT_RUN",
+			"app-android": "NOT_RUN",
+			"app-ios": "NOT_RUN",
+			"note": "可见 .wd-watermark canvas · 已检查画布像素"
+		}
+	}
+}

@@ -1,0 +1,18 @@
+<script setup lang="ts">
+import { getAppVersion } from '../../config/app'
+
+type BuildInfoProps = { label: string }
+defineProps<BuildInfoProps>()
+const version = getAppVersion()
+</script>
+
+<template>
+  <text class="kl-build-info">{{ 'V' + version + ' ' + label }}</text>
+</template>
+
+<style>
+.kl-build-info {
+  font-size: 13px;
+  color: #71837f;
+}
+</style>

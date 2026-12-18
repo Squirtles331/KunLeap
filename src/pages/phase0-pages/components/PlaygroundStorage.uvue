@@ -1,0 +1,88 @@
+<script setup lang="ts">
+import { onUnmounted, shallowRef } from 'vue'
+import { putCache, readCache, removeCache } from '../../../stores/cache'
+import { recordEvent } from '../../../config/diagnostics'
+
+type StorageProps = { english: boolean }
+defineProps<StorageProps>()
+const enabled = import.meta.env.KUNLEAP_DEMO_PERSISTENCE
+const key = 'playground'
+const ttl = 10000
+const state = shallowRef('idle')
+const remaining = shallowRef(0)
+let timer: number | null = null
+
+function stopTimer(): void {
+  if (timer != null) clearInterval(timer)
+  timer = null
+}
+
+onUnmounted(() => { stopTimer() })
+
+function update(operation: string): void {
+  if (!enabled) return
+  stopTimer()
+  try {
+    if (operation === 'write') putCache(key, Date.now().toString(), ttl)
+    if (operation === 'remove') removeCache(key)
+    const value = readCache(key)
+    if (value == null) {
+      state.value = 'miss'
+      return
+    }
+    const deadline = Number(value) + ttl
+    if (!Number.isSafeInteger(deadline) || deadline > Date.now() + ttl) {
+      state.value = 'invalid'
+      return
+    }
+    state.value = 'hit'
+    remaining.value = Math.max(0, Math.ceil((deadline - Date.now()) / 1000))
+    // 倒计时只展示本次读取的剩余时间，过期判断仍由缓存模块负责。
+    timer = setInterval(() => {
+      remaining.value = Math.max(0, Math.ceil((deadline - Date.now()) / 1000))
+      if (remaining.value === 0) {
+        stopTimer()
+        state.value = 'elapsed'
+      }
+    }, 250)
+  } catch {
+    state.value = 'error'
+    recordEvent('storage', 'warn', 1)
+  }
+}
+</script>
+
+<template>
+  <view class="play-storage">
+    <text class="play-storage__title">{{ english ? 'Expiring cache' : '限时缓存' }}</text>
+    <text v-if="!enabled" class="play-storage__hint">{{ english ? 'Storage is off in this build.' : '当前构建关闭了持久化，未访问本地存储。' }}</text>
+    <view v-else>
+      <text class="play-storage__hint">{{ english ? 'Store a timestamp under the playground key for 10 seconds. No tasks or preferences are changed.' : '仅在 playground 键写入时间戳，10 秒后失效。不会更改事项或偏好。' }}</text>
+      <view class="play-storage__write">
+        <wd-button :text="english ? 'Write timestamp' : '写入时间戳'" block @click="update('write')" />
+      </view>
+      <view class="play-storage__actions">
+        <wd-button :text="english ? 'Read again' : '读取缓存'" variant="soft" size="small" @click="update('read')" />
+        <wd-button :text="english ? 'Remove key' : '移除此键'" variant="plain" size="small" @click="update('remove')" />
+      </view>
+      <view class="play-storage__status">
+        <text v-if="state === 'hit'" class="play-storage__result">{{ english ? 'Cache hit' : '缓存命中' }} · {{ remaining }} s</text>
+        <text v-else-if="state === 'elapsed'" class="play-storage__hint">{{ english ? 'Time elapsed. Read again to check.' : '倒计时结束，再次读取可验证过期行为。' }}</text>
+        <text v-else-if="state === 'miss'" class="play-storage__hint">{{ english ? 'Cache miss' : '缓存未命中' }}</text>
+        <text v-else-if="state === 'invalid'" class="play-storage__error">{{ english ? 'Invalid timestamp' : '缓存中的时间戳无效' }}</text>
+        <text v-else-if="state === 'error'" class="play-storage__error">{{ english ? 'Storage unavailable' : '存储操作失败，请检查本机存储权限与空间。' }}</text>
+      </view>
+    </view>
+  </view>
+</template>
+
+<style>
+.play-storage { display: flex; flex-direction: column; }
+.play-storage__title { color: var(--kl-ink); font-weight: bold; font-size: 17px; margin-bottom: 8px; }
+.play-storage__hint { color: var(--kl-muted); font-size: 14px; line-height: 21px; }
+.play-storage__write { margin-top: 16px; }
+.play-storage__actions { display: flex; flex-direction: row; flex-wrap: wrap; justify-content: space-around; margin-top: 12px; }
+.play-storage__status { margin-top: 18px; align-items: center; }
+.play-storage__result { color: var(--kl-brand); font-size: 16px; }
+.play-storage__error { color: var(--kl-alert); font-size: 14px; }
+</style>

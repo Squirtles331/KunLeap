@@ -1,0 +1,294 @@
+<script setup lang="ts">
+import { computed, onUnmounted, reactive, shallowRef, watch } from 'vue'
+import { dateKey, isTaskDate, offsetDay, firstTaskDay, lastTaskDay, selectedTaskDay, taskDayTimestamp } from '../../../types/task-date'
+import type { TaskInput } from '../../../types/demo-task'
+import type { RadioValue } from '@wot-ui/x/components/wd-radio/types'
+
+type TaskEditorProps = {
+  initial: TaskInput
+  busy: boolean
+  failure: string
+  english: boolean
+}
+type TaskEditorEmits = {
+  change: [input: TaskInput]
+  save: [input: TaskInput]
+  cancel: []
+}
+type TouchedFields = {
+  title: boolean
+  description: boolean
+  dueDate: boolean
+}
+const props = defineProps<TaskEditorProps>()
+const emit = defineEmits<TaskEditorEmits>()
+
+const draft = reactive<TaskInput>({
+  title: props.initial.title,
+  description: props.initial.description,
+  status: props.initial.status,
+  priority: props.initial.priority,
+  dueDate: props.initial.dueDate,
+})
+watch(draft, () => {
+  emit('change', {
+    title: draft.title, description: draft.description, dueDate: draft.dueDate,
+    status: draft.status, priority: draft.priority,
+  })
+})
+
+const optionStyle = 'width: 32%; min-width: 0; max-width: 32%; margin: 0; min-height: 44px; box-sizing: border-box;'
+const focused = shallowRef('')
+const touched = reactive<TouchedFields>({ title: false, description: false, dueDate: false })
+
+// 按 Unicode 码点计数，与事项接口的长度校验一致。
+const titleLength = computed((): number => [...draft.title.trim()].length)
+const descriptionLength = computed((): number => [...draft.description].length)
+const titleError = computed((): boolean => touched.title && (titleLength.value === 0 || titleLength.value > 80))
+const descriptionError = computed((): boolean => touched.description && descriptionLength.value > 1000)
+const dateError = computed((): boolean => {
+  const dueDate = draft.dueDate.trim()
+  if (!touched.dueDate || dueDate.length === 0) return false
+  return !isTaskDate(dueDate)
+})
+
+function chooseDate(offset: number): void {
+  if (props.busy) return
+  draft.dueDate = dateKey(offsetDay(new Date(), offset))
+  touched.dueDate = true
+}
+
+const choosingDay = shallowRef(false)
+function pickDay(value: string | number | (string | number)[]): void {
+  const day = selectedTaskDay(value)
+  if (props.busy || day.length === 0) return
+  draft.dueDate = day
+  touched.dueDate = true
+}
+
+function leaveField(field: 'title' | 'description' | 'dueDate'): void {
+  // Wot 延时派发失焦事件时，用户可能已选中下一项。
+  if (focused.value === field) focused.value = ''
+  touched[field] = true
+}
+
+function changeStatus(value: RadioValue | null): void {
+  if (value === 'pending' || value === 'in_progress' || value === 'done') draft.status = value
+}
+
+function changePriority(value: RadioValue | null): void {
+  if (value === 'low' || value === 'normal' || value === 'high') draft.priority = value
+}
+
+function submitDraft(): void {
+  if (props.busy) return
+  touched.title = true
+  touched.description = true
+  touched.dueDate = true
+  if (titleError.value || descriptionError.value || dateError.value) return
+  const title = draft.title.trim()
+  const description = draft.description
+  const dueDate = draft.dueDate.trim()
+  emit('save', { title, description, dueDate, status: draft.status, priority: draft.priority })
+}
+let submitTimer: number | null = null
+function cancelPending(): void {
+  if (submitTimer != null) clearTimeout(submitTimer)
+  submitTimer = null
+}
+
+function submit(): void {
+  if (props.busy || submitTimer != null) return
+  // #ifdef WEB
+  // 当前 H5 输入事件最多延后 100 ms。等待最后一笔输入后再校验并提交，期间合并双击。
+  submitTimer = setTimeout(() => {
+    submitTimer = null
+    submitDraft()
+  }, 110)
+  // #endif
+  // #ifndef WEB
+  submitDraft()
+  // #endif
+}
+
+function cancel(): void {
+  cancelPending()
+  emit('cancel')
+}
+onUnmounted(() => { cancelPending() })
+</script>
+
+<template>
+  <view class="task-editor">
+    <view class="task-editor__field">
+      <view class="task-editor__caption">
+        <text class="task-editor__label">{{ english ? 'Title' : '标题' }}</text>
+        <text class="task-editor__hint">{{ english ? 'Required' : '必填' }}</text>
+        <text class="task-editor__count">{{ titleLength }} / 80</text>
+      </view>
+      <view class="task-editor__input" :class="{ 'task-editor__focus': focused === 'title', 'task-editor__invalid': titleError }">
+        <wd-input
+          v-model="draft.title"
+          compact
+          :placeholder="english ? 'Enter a task title' : '输入事项标题'"
+          :disabled="busy"
+          @focus="focused = 'title'"
+          @blur="leaveField('title')"
+        />
+      </view>
+      <text v-if="titleError" class="task-editor__error">{{ english ? 'Title must contain 1 to 80 characters' : '标题须为 1 至 80 字' }}</text>
+    </view>
+    <view class="task-editor__field">
+      <view class="task-editor__caption">
+        <text class="task-editor__label">{{ english ? 'Description' : '描述' }}</text>
+        <text class="task-editor__hint">{{ english ? 'Optional' : '选填' }}</text>
+        <text class="task-editor__count">{{ descriptionLength }} / 1000</text>
+      </view>
+      <view class="task-editor__input" :class="{ 'task-editor__focus': focused === 'description', 'task-editor__invalid': descriptionError }">
+        <wd-textarea
+          v-model="draft.description"
+          compact
+          auto-height
+          :placeholder="english ? 'Enter a task description' : '输入事项描述'"
+          :disabled="busy"
+          @focus="focused = 'description'"
+          @blur="leaveField('description')"
+        />
+      </view>
+      <text v-if="descriptionError" class="task-editor__error">{{ english ? 'Description may contain up to 1,000 characters' : '描述最多 1000 字' }}</text>
+    </view>
+    <view class="task-editor__field">
+      <text class="task-editor__label task-editor__group-label">{{ english ? 'Status' : '状态' }}</text>
+      <wd-radio-group custom-style="justify-content: space-between;" type="button" direction="horizontal" :model-value="draft.status" :disabled="busy" @update:model-value="changeStatus">
+        <wd-radio :custom-style="optionStyle" value="pending">{{ english ? 'Pending' : '待处理' }}</wd-radio>
+        <wd-radio :custom-style="optionStyle" value="in_progress">{{ english ? 'Active' : '进行中' }}</wd-radio>
+        <wd-radio :custom-style="optionStyle" value="done">{{ english ? 'Done' : '已完成' }}</wd-radio>
+      </wd-radio-group>
+    </view>
+    <view class="task-editor__field">
+      <text class="task-editor__label task-editor__group-label">{{ english ? 'Priority' : '优先级' }}</text>
+      <wd-radio-group custom-style="justify-content: space-between;" type="button" direction="horizontal" :model-value="draft.priority" :disabled="busy" @update:model-value="changePriority">
+        <wd-radio :custom-style="optionStyle" value="low">{{ english ? 'Low' : '低' }}</wd-radio>
+        <wd-radio :custom-style="optionStyle" value="normal">{{ english ? 'Normal' : '普通' }}</wd-radio>
+        <wd-radio :custom-style="optionStyle" value="high">{{ english ? 'High' : '高' }}</wd-radio>
+      </wd-radio-group>
+    </view>
+    <view class="task-editor__field">
+      <view class="task-editor__caption">
+        <text class="task-editor__label">{{ english ? 'Due date' : '到期日期' }}</text>
+        <text class="task-editor__hint">{{ english ? 'Optional' : '选填' }}</text>
+        <wd-button custom-class="task-editor__pick" icon="calendar-line" variant="text" :disabled="busy"
+          custom-style="margin-left: auto;" :text="english ? 'Pick a date' : '选择日期'" @click="choosingDay = true" />
+      </view>
+      <wd-datetime-picker v-model:visible="choosingDay" type="date" :title="english ? 'Due date' : '到期日期'"
+        :model-value="taskDayTimestamp(draft.dueDate, new Date())" :min-date="firstTaskDay" :max-date="lastTaskDay"
+        @confirm="pickDay($event.value)" />
+      <view class="task-editor__input" :class="{ 'task-editor__focus': focused === 'dueDate', 'task-editor__invalid': dateError }">
+        <wd-input
+          v-model="draft.dueDate"
+          compact
+          clearable
+          placeholder="YYYY-MM-DD"
+          :disabled="busy"
+          @focus="focused = 'dueDate'"
+          @blur="leaveField('dueDate')"
+        />
+      </view>
+      <view class="task-editor__shortcuts">
+        <wd-button variant="text" :disabled="busy" :text="english ? 'Today' : '今天'" @click="chooseDate(0)" />
+        <wd-button variant="text" :disabled="busy" :text="english ? 'Tomorrow' : '明天'" @click="chooseDate(1)" />
+        <wd-button variant="text" :disabled="busy" :text="english ? 'In 7 days' : '一周后'" @click="chooseDate(7)" />
+      </view>
+      <text v-if="dateError" class="task-editor__error">{{ english ? 'Enter a valid due date in YYYY-MM-DD format' : '请输入有效的到期日期，格式为 YYYY-MM-DD' }}</text>
+    </view>
+    <text v-if="failure.length > 0" class="task-editor__error">{{ failure }}</text>
+    <view class="task-editor__actions">
+      <wd-button :text="english ? 'Cancel' : '取消'" variant="text" :disabled="busy" @click="cancel" />
+      <view class="task-editor__save">
+        <wd-button block icon="check" :text="english ? 'Save task' : '保存事项'" :loading="busy" :disabled="busy" @click="submit" />
+      </view>
+    </view>
+  </view>
+</template>
+
+<style>
+.task-editor {
+  display: flex;
+  flex-direction: column;
+  padding: 20px 14px 14px;
+  background-color: var(--kl-panel);
+  border: 1px solid var(--kl-line);
+  border-radius: 18px;
+}
+.task-editor__shortcuts {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  max-width: 300px;
+}
+.task-editor__field {
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 20px;
+}
+.task-editor__caption {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+}
+.task-editor__label {
+  color: var(--kl-ink);
+  font-size: 14px;
+  font-weight: bold;
+  line-height: 22px;
+}
+.task-editor__hint {
+  color: var(--kl-muted);
+  font-size: 12px;
+  margin-left: 8px;
+}
+.task-editor__group-label {
+  margin-bottom: 8px;
+}
+.task-editor__count {
+  flex: 1;
+  text-align: right;
+  color: var(--kl-muted);
+  font-size: 12px;
+}
+.task-editor__input {
+  padding: 11px 12px;
+  margin-top: 8px;
+  border-radius: 10px;
+  border: 1px solid var(--kl-line);
+}
+.task-editor__focus {
+  border-color: var(--kl-brand);
+}
+.task-editor__invalid {
+  border-color: #c94848;
+}
+.task-editor__error {
+  margin-top: 6px;
+  border-left: 3px solid #c94848;
+  padding-left: 8px;
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--kl-ink);
+}
+.task-editor__actions {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  border-top: 1px solid var(--kl-line);
+  padding-top: 16px;
+  margin-top: 4px;
+}
+.task-editor__save {
+  flex: 1;
+  margin-left: 10px;
+}
+</style>

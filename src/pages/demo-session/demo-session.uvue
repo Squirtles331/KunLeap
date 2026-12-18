@@ -1,0 +1,252 @@
+<script setup lang="ts">
+import DefaultLayout from '../../layouts/default.uvue'
+// #ifdef WEB || APP-ANDROID || APP-IOS || MP-WEIXIN
+import { ref, watch } from 'vue'
+import { onHide, onShow, onUnload } from '@dcloudio/uni-app'
+import { currentDemoUser, demoTaskStats } from '../../api/demo-tasks'
+import { demoError } from '../../network/demo'
+import { useDemoSession } from '../../stores/demo-session'
+import DemoFilePanel from './components/DemoFilePanel.uvue'
+import { demoEnglish, demoErrorText, syncDemoNavigation } from '../../locale/demo-language'
+
+const session = useDemoSession()
+const summary = ref('')
+const notification = ref('')
+const loading = ref(false)
+
+let generation = 0
+let redirecting = false
+let signingOut = false
+const ready = ref(false)
+const loginFailed = ref(false)
+
+function openLogin(): void {
+  if (redirecting) return
+  redirecting = true
+  loginFailed.value = false
+  uni.redirectTo({
+    url: '/pages/login/login',
+    fail: () => {
+      redirecting = false
+      loginFailed.value = true
+    },
+  })
+}
+
+// 文件传输也可能使会话失效。仅让当前可见的页面负责跳转，主动退出由 signOut 处理。
+watch(() => session.user, user => {
+  if (ready.value && !signingOut && user === null) openLogin()
+})
+
+function leavePage(): void {
+  generation++
+  ready.value = false
+  loading.value = false
+}
+
+onHide(() => { leavePage() })
+onUnload(() => { leavePage() })
+onShow(async () => {
+  syncDemoNavigation('session')
+  const current = ++generation
+  loginFailed.value = false
+  summary.value = ''
+  notification.value = ''
+  await session.restore()
+  if (current !== generation) return
+  if (session.user === null) {
+    // 冷启动、原生 TabBar 等入口可能绕过导航拦截器。
+    openLogin()
+    return
+  }
+  ready.value = true
+})
+
+async function loadSummary(): Promise<void> {
+  if (!ready.value || loading.value || signingOut) return
+  const current = generation
+  loading.value = true
+  notification.value = ''
+  try {
+    const [profile, stats] = await Promise.all([currentDemoUser(), demoTaskStats()])
+    if (current !== generation || signingOut) return
+    const total = demoEnglish.value
+      ? stats.total.toString() + (stats.total === 1 ? ' task' : ' tasks')
+      : '共 ' + stats.total.toString() + ' 项'
+    summary.value = profile.name + ' · ' + total
+  } catch (error: unknown) {
+    if (current !== generation || signingOut) return
+    const failure = demoError(error)
+    notification.value = demoErrorText(failure.kind, failure.message, demoEnglish.value)
+  } finally {
+    if (current === generation) loading.value = false
+  }
+}
+
+async function signOut(): Promise<void> {
+  if (signingOut) return
+  signingOut = true
+  const current = ++generation
+  try {
+    await session.signOut()
+  } catch {
+    uni.showToast({ title: demoEnglish.value ? 'Signed out locally. The server did not confirm sign-out.' : '已清理本地会话，服务端退出未确认', icon: 'none' })
+  } finally {
+    signingOut = false
+    if (current === generation) openLogin()
+  }
+}
+// #endif
+</script>
+
+<template>
+  <!-- #ifdef WEB || APP-ANDROID || APP-IOS || MP-WEIXIN -->
+  <!-- #ifdef APP -->
+  <scroll-view style="flex: 1">
+  <!-- #endif -->
+  <DefaultLayout section="session">
+    <view class="kl-session-wrap">
+      <view v-if="ready && session.user != null" class="session">
+        <text class="kl-session__title">{{ demoEnglish ? 'Demo session' : '演示会话' }}</text>
+        <view class="kl-session__account">
+          <view class="kl-session__identity">
+            <wd-icon name="/static/portrait.png" :size="56" />
+            <view class="kl-session__details">
+              <text class="kl-session__label">{{ demoEnglish ? 'Account' : '当前账户' }}</text>
+              <text class="kl-session__name">{{ session.user.name }}</text>
+            </view>
+            <text class="kl-session__status">{{ session.canEdit ? (demoEnglish ? 'Can edit' : '可编辑') : (demoEnglish ? 'Read only' : '只读') }}</text>
+          </view>
+          <text v-if="session.storageWarning.length > 0" class="kl-session__notice">{{ demoEnglish ? 'Local storage is unavailable' : session.storageWarning }}</text>
+          <view class="kl-session__summary">
+            <text class="kl-session__label">{{ demoEnglish ? 'Task statistics' : '事项统计' }}</text>
+            <text v-if="notification.length > 0" class="kl-session__notice">{{ notification }}</text>
+            <text v-else-if="summary.length > 0" class="kl-session__result">{{ summary }}</text>
+            <text v-else class="kl-session__result">{{ demoEnglish ? 'Check the latest task count.' : '查看当前账户的事项总数。' }}</text>
+          </view>
+          <wd-button
+            :text="demoEnglish ? 'Load account and task statistics' : '读取账户及事项统计'"
+            variant="plain"
+            :loading="loading"
+            block
+            @click="loadSummary"
+          />
+        </view>
+        <DemoFilePanel :key="session.user.id" :can-edit="session.canEdit" :english="demoEnglish" />
+        <view class="kl-session__signout">
+          <wd-button :text="demoEnglish ? 'Sign out' : '退出登录'" type="danger" variant="text" @click="signOut" />
+        </view>
+      </view>
+      <view v-else class="kl-session__loading">
+        <wd-button v-if="loginFailed" :text="demoEnglish ? 'Retry sign-in' : '重试登录'" @click="openLogin" />
+        <wd-loading v-else />
+      </view>
+    </view>
+  </DefaultLayout>
+  <!-- #ifdef APP -->
+  </scroll-view>
+  <!-- #endif -->
+  <!-- #endif -->
+</template>
+
+<style>
+.kl-session-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.session {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 640px;
+}
+
+.kl-session__title {
+  font-size: 26px;
+  font-weight: bold;
+  color: var(--kl-ink);
+  margin-bottom: 20px;
+}
+
+.kl-session__account {
+  background-color: var(--kl-panel);
+  border: 1px solid var(--kl-line);
+  border-radius: 18px;
+  padding: 20px;
+}
+
+.kl-session__identity {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+}
+
+.kl-session__details {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  margin: 0 12px;
+}
+
+.kl-session__label {
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--kl-muted);
+}
+
+.kl-session__name {
+  margin-top: 3px;
+  font-size: 18px;
+  font-weight: bold;
+  color: var(--kl-ink);
+}
+
+.kl-session__status {
+  background-color: var(--kl-tint);
+  color: var(--kl-brand);
+  font-size: 13px;
+  padding: 5px 10px;
+  border-radius: 10px;
+}
+
+.kl-session__summary {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--kl-line);
+  padding: 16px 0;
+  margin-top: 20px;
+}
+
+.kl-session__result {
+  margin-top: 4px;
+  color: var(--kl-ink);
+  font-size: 15px;
+  line-height: 22px;
+}
+
+.kl-session__notice {
+  display: flex;
+  margin-top: 10px;
+  font-size: 14px;
+  color: var(--kl-ink);
+  background-color: var(--kl-canvas);
+  border-radius: 10px;
+  padding: 12px;
+}
+
+.kl-session__signout {
+  display: flex;
+  flex-direction: row;
+  justify-content: center;
+  margin-top: 14px;
+}
+
+.kl-session__loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 40px;
+}
+</style>

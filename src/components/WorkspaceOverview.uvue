@@ -1,0 +1,431 @@
+<script setup lang="ts">
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { demoEnglish as english, demoErrorText } from '../locale/demo-language'
+import { demoTaskStats, listDemoTasks, updateDemoTask } from '../api/demo-tasks'
+import { demoEndpoint, demoError, demoMock } from '../network/demo'
+import { openTaskList } from '../stores/task-selection'
+import { navigate } from '../config/navigation'
+import { useDemoSession } from '../stores/demo-session'
+import { dateKey, sampleTasks, taskStats } from '../stores/local-tasks'
+import { taskStatusLabel } from '../types/task-label'
+import AgendaStrip from './AgendaStrip.uvue'
+import type { DemoTask, TaskStats, TaskQuery, TaskStatus } from '../types/demo-task'
+import DashboardSummary from './DashboardSummary.uvue'
+
+type WorkspaceProps = { visible: boolean }
+const props = defineProps<WorkspaceProps>()
+const session = useDemoSession()
+const filesEnabled = demoEndpoint.length > 0 && import.meta.env.KUNLEAP_SESSION_PAGE
+const preview = computed(() => demoEndpoint.length > 0 && !session.user)
+const editable = computed(() => demoEndpoint.length === 0 || session.canEdit)
+const tasks = ref<DemoTask[]>([])
+const summary = ref<TaskStats>({ total: 0, done: 0, in_progress: 0, pending: 0 })
+const now = ref(new Date())
+const busy = ref(true)
+const saving = ref('')
+const error = ref('')
+const width = ref(uni.getWindowInfo().windowWidth)
+const resize = (): void => { width.value = uni.getWindowInfo().windowWidth }
+onMounted(() => { uni.onWindowResize(resize) })
+let generation = 0
+onUnmounted(() => { generation++; uni.offWindowResize(resize) })
+
+const calendar = computed(() => {
+  const date = now.value
+  if (english.value) return date.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })
+  return String(date.getFullYear()) + '年' + String(date.getMonth() + 1) + '月' + String(date.getDate()) + '日  星期' + '日一二三四五六'[date.getDay()]
+})
+const greeting = computed(() => {
+  const hour = now.value.getHours()
+  const name = session.user?.name
+  if (english.value) return name ? 'Welcome back, ' + name : 'Welcome back'
+  const period = hour < 5 || hour >= 18 ? '晚上好' : hour < 12 ? '上午好' : hour < 14 ? '中午好' : '下午好'
+  return period + '，' + (name ?? '欢迎回来')
+})
+const caption = computed(() => {
+  if (preview.value && demoMock) return english.value ? 'Sign in to try the workspace.' : '登录后，安排接下来的一周。'
+  if (preview.value) return english.value ? 'Sign in to manage your tasks.' : '登录后，随时跟进你的事项。'
+  if (busy.value || error.value) return english.value ? 'Take it one step at a time.' : '一步一个脚印，按自己的节奏来。'
+  const remaining = summary.value.total - summary.value.done
+  if (remaining === 0) return english.value ? 'All caught up. Enjoy your day!' : '暂无待办，享受轻松的一天。'
+  if (english.value) return String(remaining) + (remaining === 1 ? ' task left.' : ' tasks left.')
+  return '还有 ' + String(remaining) + ' 项待办，已完成 ' + String(summary.value.done) + ' 项。'
+})
+
+function dateLabel(value: string): string {
+  if (!value) return english.value ? 'No due date' : '未设日期'
+  if (value === dateKey(now.value)) return english.value ? 'Today' : '今天'
+  const tomorrow = new Date(now.value)
+  tomorrow.setDate(tomorrow.getDate() + 1)
+  if (value === dateKey(tomorrow)) return english.value ? 'Tomorrow' : '明天'
+  if (value === dateKey(new Date(now.value.getFullYear(), now.value.getMonth(), now.value.getDate() - 1))) return english.value ? 'Yesterday' : '昨天'
+  return value.slice(5).replace('-', '/')
+}
+function showFailure(reason: unknown): void {
+  const failure = demoError(reason)
+  error.value = demoErrorText(failure.kind, failure.message, english.value)
+}
+const agendaEnabled = demoEndpoint.length === 0 || demoMock
+const selectedDate = ref('')
+const pageSize = 5
+const hasMore = ref(false)
+const loadingMore = ref(false)
+let currentPage = 1
+const listTitle = computed((): string => {
+  if (selectedDate.value.length > 0) {
+    const day = dateLabel(selectedDate.value)
+    return english.value ? day : day + '到期'
+  }
+  return preview.value ? (english.value ? 'Sample tasks' : '示例事项') : (english.value ? 'Recent tasks' : '近期事项')
+})
+
+function dayQuery(page: number): TaskQuery {
+  const query: TaskQuery = { page, pageSize }
+  if (selectedDate.value.length > 0) query.dueDate = selectedDate.value
+  return query
+}
+
+function resetOverview(): void {
+  tasks.value = []
+  hasMore.value = false
+  loadingMore.value = false
+  currentPage = 1
+  summary.value = { total: 0, pending: 0, in_progress: 0, done: 0 }
+}
+
+async function refresh(): Promise<void> {
+  const current = ++generation
+  busy.value = true
+  loadingMore.value = false
+  error.value = ''
+  now.value = new Date()
+  if (selectedDate.value.length > 0 && selectedDate.value < dateKey(now.value)) selectedDate.value = ''
+  try {
+    await session.restore()
+    if (generation !== current) return
+    if (preview.value) {
+      const samples = sampleTasks(english.value)
+      tasks.value = samples.filter(item => selectedDate.value.length === 0 || item.dueDate === selectedDate.value)
+      summary.value = taskStats(samples)
+      hasMore.value = false
+    } else {
+      const [page, stats] = await Promise.all([listDemoTasks(dayQuery(1)), demoTaskStats()])
+      if (current !== generation) return
+      if (page.page !== 1) {
+        error.value = english.value ? 'Unexpected page number' : '事项列表页码不匹配'
+        return
+      }
+      tasks.value = page.items
+      summary.value = stats
+      currentPage = 1
+      hasMore.value = page.items.length > 0 && page.total > page.items.length
+    }
+  } catch (reason) {
+    if (current === generation) showFailure(reason)
+  } finally {
+    if (current === generation) busy.value = false
+  }
+}
+
+async function loadMore(): Promise<void> {
+  if (!hasMore.value || loadingMore.value || busy.value || !props.visible) return
+  const current = generation
+  loadingMore.value = true
+  try {
+    const page = await listDemoTasks(dayQuery(currentPage + 1))
+    if (current !== generation) return
+    if (page.page !== currentPage + 1) {
+      uni.showToast({ title: english.value ? 'Unexpected page number' : '事项列表页码不匹配', icon: 'none' })
+      return
+    }
+    const additions = page.items.filter(item => !tasks.value.some(task => task.id === item.id))
+    tasks.value = tasks.value.concat(additions)
+    currentPage = page.page
+    hasMore.value = page.items.length > 0 && currentPage * page.pageSize < page.total
+  } catch (reason) {
+    if (current === generation) {
+      const failure = demoError(reason)
+      uni.showToast({ title: demoErrorText(failure.kind, failure.message, english.value), icon: 'none' })
+    }
+  } finally {
+    if (current === generation) loadingMore.value = false
+  }
+}
+
+function selectDay(day: string): void {
+  selectedDate.value = day
+  tasks.value = []
+  hasMore.value = false
+  void refresh()
+}
+
+watch(() => props.visible, visible => {
+  generation++
+  resetOverview()
+  if (visible) void refresh()
+}, { immediate: true })
+
+watch(() => session.user, user => {
+  if (user !== null || demoEndpoint.length === 0) return
+  generation++
+  selectedDate.value = ''
+  resetOverview()
+  if (props.visible) void refresh()
+})
+
+function signIn(): void { navigate('/pages/login/login?target=dashboard') }
+function allTasks(): void {
+  if (preview.value) navigate('/pages/tasks/tasks')
+  else openTaskList({})
+}
+function viewDay(): void {
+  if (selectedDate.value.length > 0 && !preview.value) openTaskList({ dueDate: selectedDate.value })
+  else allTasks()
+}
+function byStatus(status: TaskStatus): void {
+  if (!preview.value) openTaskList({ status })
+}
+function openTask(id: string): void {
+  if (preview.value) signIn()
+  else navigate('/subpackages/task/detail?id=' + encodeURIComponent(id))
+}
+function createTask(): void {
+  if (preview.value) signIn()
+  else if (editable.value) navigate('/subpackages/task/form' + (selectedDate.value.length > 0 ? '?day=' + selectedDate.value : ''))
+  else allTasks()
+}
+async function toggle(task: DemoTask): Promise<void> {
+  if (preview.value) return
+  if (!editable.value || saving.value || busy.value) return
+  const started = generation
+  const viewer = session.user?.id
+  saving.value = task.id
+  try {
+    await updateDemoTask(task.id, {
+      title: task.title, description: task.description, priority: task.priority, dueDate: task.dueDate,
+      status: task.status === 'done' ? 'pending' : 'done',
+    })
+    if (props.visible && session.user?.id === viewer) await refresh()
+  } catch (reason) {
+    // 切换日期、退出账号或离页后，旧操作的错误不能遮住新列表。
+    if (props.visible && generation === started && session.user?.id === viewer) showFailure(reason)
+  } finally {
+    saving.value = ''
+  }
+}
+function settings(): void { navigate('/pages/profile/profile') }
+function about(): void { navigate('/pages/about/about') }
+function routing(): void { navigate('/pages/phase0-pages/phase0-pages') }
+function files(): void { navigate('/pages/demo-session/demo-session') }
+</script>
+
+<template>
+  <view class="kl-workspace" :class="{ 'kl-workspace-phone': width < 640 }">
+    <view class="kl-hero" :class="{ 'kl-hero-small': width < 640, 'kl-hero-tablet': width >= 640 && width < 1000 }">
+      <wd-img src="/static/coast.png" mode="scaleToFill" :show-loading="false"
+        :width="width < 640 ? 545 : (width < 1000 ? 790 : 1120)" :height="width < 640 ? 119 : (width < 1000 ? 172 : 244)"
+        custom-style="position: absolute; right: 0; bottom: 0;" />
+      <view v-if="session.theme === 'dark'" class="kl-dusk" />
+      <view class="kl-hero-date">
+        <wd-icon name="calendar-line" :size="16" :color="session.theme === 'dark' ? '#c7ebe1' : '#42695f'" />
+        <text class="kl-date-copy">{{ calendar }}</text>
+      </view>
+      <text class="kl-greeting" :class="{ 'kl-greeting-small': width < 640 }">{{ greeting }}</text>
+      <text class="kl-hero-description">{{ caption }}</text>
+      <view class="kl-hero-action">
+        <wd-button
+          :icon="preview || !editable ? 'arrow-right' : 'plus'"
+          :text="preview ? (english ? 'Open dashboard' : '进入工作台') : editable ? (english ? 'New task' : '新建事项') : (english ? 'View tasks' : '查看事项')"
+          @click="createTask"
+        />
+        <view class="kl-play-action">
+          <wd-button :text="english ? 'Playground' : '框架演示'" variant="plain" @click="routing" />
+        </view>
+      </view>
+    </view>
+    <view class="kl-columns" :class="{ 'kl-stack': width < 890 }">
+      <view class="kl-card kl-inbox" :class="{ 'kl-card-small': width < 640 }">
+        <view class="kl-card-heading h5-info-row kl-flex kl-flex-row kl-items-center kl-justify-between">
+          <text class="kl-card-title">{{ listTitle }}</text>
+          <view class="kl-more kl-hit" role="button" tabindex="0" @click="viewDay" @keydown.enter="viewDay">
+            <text class="kl-more-copy">{{ !preview && selectedDate.length > 0 ? (english ? 'Day list' : '查看当日') : (english ? 'View all' : '查看全部') }}</text>
+            <wd-icon name="arrow-right" color="var(--kl-brand)" :size="16" />
+          </view>
+        </view>
+        <AgendaStrip v-if="agendaEnabled" :today="now" :selected="selectedDate" :english="english" @change="selectDay" />
+        <view v-if="selectedDate.length > 0" class="kl-date-filter">
+          <text class="kl-date-filter-key">{{ selectedDate }}</text>
+          <view class="kl-hit kl-unfilter" role="button" tabindex="0" @click="selectDay('')" @keydown.enter="selectDay('')">
+            <text class="kl-more-copy">{{ english ? 'Clear date' : '清除日期' }}</text>
+            <wd-icon name="close" :size="14" color="var(--kl-brand)" />
+          </view>
+        </view>
+        <wd-empty v-if="error" :tip="error"
+          icon="exclamation-circle" :icon-size="32" custom-style="padding: 28px 16px;">
+          <template #bottom>
+            <wd-button :text="english ? 'Retry' : '重试'" variant="plain"
+              custom-style="margin-top: 16px;" @click="refresh" />
+          </template>
+        </wd-empty>
+        <wd-loading v-else-if="busy && tasks.length === 0" :text="english ? 'Loading tasks' : '正在加载事项'" custom-style="padding: 30px 0;" />
+        <wd-empty v-else-if="tasks.length === 0" :tip="selectedDate.length > 0 ? (english ? 'Nothing due on this day' : '这天暂无到期事项') : (english ? 'No tasks yet' : '还没有事项')"
+          icon="archive" :icon-size="32" custom-style="padding: 28px 16px;">
+          <template #bottom>
+            <wd-button v-if="editable" :text="english ? 'Add a task' : '添加事项'" variant="plain"
+              custom-style="margin-top: 16px;" @click="createTask" />
+          </template>
+        </wd-empty>
+        <view v-else>
+          <view v-for="task in tasks" :key="task.id" class="kl-entry">
+            <view
+              class="kl-check" :class="{ 'kl-hit': editable }" role="checkbox"
+              :aria-checked="task.status === 'done'" :aria-disabled="!editable || !!saving"
+              :aria-label="task.title" :tabindex="editable ? 0 : -1"
+              @keydown.space.prevent="toggle(task)" @keydown.enter="toggle(task)"
+            >
+              <wd-loading v-if="saving === task.id" :size="18" />
+              <wd-checkbox v-else :model-value="task.status === 'done'" :disabled="!editable || saving.length > 0 || busy"
+                checked-color="#168f76" custom-style="padding: 12px; margin: 0;" @update:model-value="toggle(task)" />
+            </view>
+            <view class="kl-task kl-hit" role="button" tabindex="0" @click="openTask(task.id)" @keydown.enter="openTask(task.id)">
+              <view class="kl-task-body">
+                <text class="kl-task-title" :class="{ 'kl-strike': task.status === 'done' }">{{ task.title }}</text>
+                <view class="kl-task-meta">
+                  <wd-icon name="calendar-line" :size="14" color="var(--kl-muted)" />
+                  <text class="kl-task-date" :class="{ 'kl-late': task.status !== 'done' && task.dueDate.length > 0 && task.dueDate < dateKey(now) }">{{ dateLabel(task.dueDate) }}</text>
+                  <text v-if="task.priority === 'high' && task.status !== 'done'" class="kl-important">{{ english ? 'High priority' : '高优先级' }}</text>
+                </view>
+              </view>
+              <wd-tag custom-class="kl-status" size="medium" variant="light"
+                :type="task.status === 'done' ? 'success' : (task.status === 'in_progress' ? 'lightblue' : 'warning')">{{ taskStatusLabel(task.status, english) }}</wd-tag>
+              <view v-if="width >= 640" class="kl-task-arrow"><wd-icon name="right" color="#91a39f" :size="16" /></view>
+            </view>
+          </view>
+          <wd-button v-if="hasMore" :text="english ? 'Show more' : '显示更多'" variant="text" block :loading="loadingMore" :disabled="loadingMore || busy" @click="loadMore" />
+        </view>
+      </view>
+      <view class="kl-panel-group" :class="{ 'kl-side': width >= 890 }">
+        <view class="kl-card" :class="{ 'kl-card-small': width < 640 }">
+          <view class="kl-card-heading h5-info-row kl-flex kl-flex-row kl-items-center kl-justify-between">
+            <text class="kl-card-title">{{ english ? 'Progress' : '事项进度' }}</text>
+            <view class="kl-hit kl-reload" tabindex="0" role="button" :aria-label="english ? 'Refresh' : '刷新统计'" @click="refresh" @keydown.enter="refresh">
+              <wd-icon name="refresh" :size="19" color="var(--kl-muted)" />
+            </view>
+          </view>
+          <DashboardSummary v-if="!error" :stats="summary" :english="english" :interactive="!preview && !busy" @filter="byStatus" />
+          <text v-else class="kl-legend-note">{{ english ? 'Statistics unavailable' : '暂时无法获取进度' }}</text>
+        </view>
+        <view class="kl-card kl-shortcuts" :class="{ 'kl-card-small': width < 640 }">
+          <text class="kl-card-title">{{ english ? 'Shortcuts' : '快捷入口' }}</text>
+          <view class="kl-link-grid">
+            <view class="kl-link kl-hit" tabindex="0" role="button" @click="allTasks" @keydown.enter="allTasks">
+              <view class="kl-tile kl-tile-green"><wd-icon name="list" color="var(--kl-brand)" :size="24" /></view>
+              <text class="kl-link-text">{{ english ? 'All tasks' : '事项列表' }}</text>
+            </view>
+            <view class="kl-link kl-hit" tabindex="0" role="button" @click="settings" @keydown.enter="settings">
+              <view class="kl-tile kl-tile-blue"><wd-icon name="settings" color="var(--kl-blue)" :size="23" /></view>
+              <text class="kl-link-text">{{ english ? 'Settings' : '偏好设置' }}</text>
+            </view>
+            <view class="kl-link kl-hit" tabindex="0" role="button" @click="about" @keydown.enter="about">
+              <view class="kl-tile kl-tile-yellow"><wd-icon name="info-circle" color="var(--kl-amber)" :size="24" /></view>
+              <text class="kl-link-text">{{ english ? 'About' : '关于应用' }}</text>
+            </view>
+          </view>
+        </view>
+      </view>
+    </view>
+    <view class="kl-footer">
+      <KlBuildInfo :label="english ? 'Starter' : '基础工程'" />
+      <text v-if="demoMock" class="kl-footnote">{{ english ? 'Local HTTP Mock' : '本机 HTTP Mock' }}</text>
+      <text v-else class="kl-footnote">{{ !demoEndpoint ? (english ? 'Local preview' : '本地预览') : (english ? 'Demo service' : '演示服务') }}</text>
+      <view class="kl-footer-links">
+        <wd-button v-if="filesEnabled" :text="english ? 'Open demo session' : '打开演示会话'" variant="text" size="small" @click="files" />
+      </view>
+    </view>
+  </view>
+</template>
+
+<style>
+.kl-workspace { --kl-gap: 22px; min-width: 0; }
+.kl-workspace-phone { --kl-gap: 16px; }
+.kl-hit { min-height: 44px; }
+.kl-hero {
+  position: relative; overflow: hidden;
+  display: flex; flex-direction: column; align-items: flex-start; justify-content: center;
+  min-height: 244px; padding: 24px 40px; border-radius: 22px; box-sizing: border-box;
+  background-color: #e4f5eb;
+}
+.kl-hero-date, .kl-hero-action, .kl-greeting, .kl-hero-description { position: relative; }
+.kl-hero-tablet { padding: 20px 28px; min-height: 244px; }
+.kl-hero-small {
+  border-radius: 18px; min-height: 222px;
+  padding: 18px 18px 22px; justify-content: flex-start;
+}
+.kl-dusk {
+  position: absolute; left: 0; top: 0; width: 100%; height: 100%;
+  /* #ifdef APP */
+  background-color: rgba(10, 43, 43, 0.78);
+  /* #endif */
+  /* #ifndef APP */
+  background-image: url('../static/dusk.svg'); background-size: 100% 100%;
+  /* #endif */
+}
+/* #ifdef WEB */
+.kl-hit { cursor: pointer; }
+/* #endif */
+.kl-date-filter {
+  display: flex; flex-direction: row; align-items: center; justify-content: space-between;
+  margin-top: -8px;
+}
+.kl-date-filter-key { color: var(--kl-muted); font-size: 14px; }
+.kl-unfilter { display: flex; flex-direction: row; align-items: center; }
+.kl-hero-date, .kl-entry, .kl-task, .kl-task-meta, .kl-card-heading, .kl-link-grid, .kl-columns, .kl-more, .kl-footer, .kl-footer-links {
+  display: flex; flex-direction: row; align-items: center;
+}
+.kl-date-copy { color: var(--kl-caption); margin-left: 7px; white-space: pre; font-size: 14px; font-weight: 500; }
+.kl-greeting { align-self: stretch; font-size: 34px; color: var(--kl-heading); font-weight: 700; line-height: 48px; margin-top: 10px; }
+.kl-greeting-small { font-size: 25px; line-height: 34px; margin-top: 9px; }
+.kl-hero-description { margin-top: 5px; color: var(--kl-caption); font-size: 15px; line-height: 24px; }
+.kl-hero-action { margin-top: 16px; display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; }
+.kl-play-action { margin-left: 10px; background-color: var(--kl-panel); border-radius: 10px; }
+.kl-columns { margin-top: var(--kl-gap); align-items: stretch; }
+.kl-stack { flex-direction: column; }
+.kl-card {
+  border-radius: 18px; background-color: var(--kl-panel); box-sizing: border-box;
+  border: 1px solid var(--kl-line); padding: 18px 26px 24px;
+  box-shadow: 0 3px 12px rgba(27, 66, 57, 0.025);
+}
+.kl-inbox { flex: 1; min-width: 0; padding-bottom: 10px; }
+.kl-card-small { padding: 10px 14px 12px; }
+.kl-card-heading { justify-content: space-between; min-height: 44px; margin-bottom: 6px; }
+.kl-card-title { font-size: 19px; font-weight: 600; color: var(--kl-ink); line-height: 28px; }
+.kl-more-copy { font-size: 14px; color: var(--kl-brand); font-weight: 500; margin-right: 5px; }
+.kl-empty { align-items: center; padding: 48px 0; display: flex; flex-direction: column; }
+.kl-legend-note { color: var(--kl-muted); margin-bottom: 16px; font-size: 14px; }
+.kl-entry { border-top: 1px solid var(--kl-line); min-height: 73px; }
+.kl-check { display: flex; align-items: center; justify-content: center; width: 44px; height: 56px; margin-left: -10px; }
+.kl-task { flex: 1; min-width: 0; padding: 12px 0; }
+.kl-task-body { flex: 1; min-width: 0; display: flex; flex-direction: column; margin-right: 8px; }
+.kl-task-title { font-size: 16px; line-height: 24px; color: var(--kl-ink); font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kl-strike { color: var(--kl-muted); text-decoration-line: line-through; }
+.kl-task-meta { margin-top: 5px; flex-wrap: wrap; }
+.kl-task-date { font-size: 13px; margin-left: 5px; color: var(--kl-muted); }
+.kl-late { color: var(--kl-alert); }
+.kl-important { color: var(--kl-alert); font-size: 12px; padding-left: 10px; margin-left: 10px; border-left: 1px solid var(--kl-line); }
+.kl-task-arrow { margin-left: 21px; }
+.kl-panel-group { margin-top: var(--kl-gap); display: flex; flex-direction: column; }
+.kl-side { margin: 0 0 0 var(--kl-gap); width: 34%; min-width: 330px; }
+.kl-shortcuts { margin-top: var(--kl-gap); flex: 1; display: flex; flex-direction: column; justify-content: space-around; padding-top: 22px; }
+.kl-link-grid { justify-content: space-between; margin: 20px 0 4px; }
+.kl-link { flex: 1; display: flex; flex-direction: column; align-items: center; }
+.kl-tile { border-radius: 15px; width: 48px; height: 48px; }
+.kl-tile, .kl-reload { display: flex; align-items: center; justify-content: center; }
+.kl-reload { width: 44px; margin-right: -12px; }
+.kl-tile-green { background-color: var(--kl-tint); }
+.kl-tile-blue { background-color: var(--kl-blue-bg); }
+.kl-tile-yellow { background-color: var(--kl-amber-bg); }
+.kl-link-text { font-size: 14px; font-weight: 500; color: var(--kl-ink); margin-top: 10px; }
+.kl-footer { margin: 18px 4px 0; flex-wrap: wrap; }
+.kl-footnote { margin-left: 12px; padding-left: 12px; border-left: 1px solid var(--kl-line); color: var(--kl-muted); font-size: 13px; }
+.kl-footer-links { margin-left: auto; }
+</style>

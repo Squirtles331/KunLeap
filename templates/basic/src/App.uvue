@@ -1,0 +1,3 @@
+<script setup lang="ts">
+// Basic 无需启动时的网络或会话初始化。
+</script>

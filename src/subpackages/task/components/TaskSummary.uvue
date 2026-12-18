@@ -1,0 +1,53 @@
+<script setup lang="ts">
+type TaskSummaryProps = {
+  taskId: string
+  platformLabel: string
+  english: boolean
+}
+defineProps<TaskSummaryProps>()
+</script>
+
+<template>
+  <view class="task-summary">
+    <view class="task-summary__entry">
+      <text class="task-summary__key">{{ english ? 'Task ID' : '事项编号' }}</text>
+      <text class="task-summary__value">{{ taskId }}</text>
+    </view>
+    <view v-if="platformLabel.length > 0" class="task-summary__entry">
+      <text class="task-summary__key">{{ english ? 'Current implementation' : '当前实现' }}</text>
+      <text class="task-summary__value">
+        {{ english && platformLabel === '通用' ? 'Generic' : platformLabel }}
+      </text>
+    </view>
+  </view>
+</template>
+
+<style>
+.task-summary {
+  padding: 12px 0;
+}
+.task-summary__entry {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  justify-content: space-between;
+  padding: 5px 0;
+}
+.task-summary__key {
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--kl-muted);
+  margin-right: 14px;
+}
+.task-summary__value {
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+  line-height: 20px;
+  text-align: right;
+  color: var(--kl-ink);
+  /* #ifdef WEB */
+  overflow-wrap: anywhere;
+  /* #endif */
+}
+</style>

@@ -1,0 +1,24 @@
+<script setup lang="ts">
+import { getAppVersion } from '../../config/app'
+
+const version = getAppVersion()
+let name = 'KunLeap'
+// #ifdef WEB
+name = import.meta.env.KUNLEAP_APP_NAME
+// #endif
+</script>
+
+<template>
+  <view class="kl-start">
+    <wd-cell-group>
+      <wd-cell title="应用" :value="name" />
+      <wd-cell title="版本" :value="version" />
+    </wd-cell-group>
+  </view>
+</template>
+
+<style>
+.kl-start {
+  padding: 24px 16px;
+}
+</style>

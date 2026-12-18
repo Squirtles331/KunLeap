@@ -1,0 +1,170 @@
+<script setup lang="ts">
+// #ifdef WEB
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
+import pages from '../pages.json'
+import { describeRoutes } from '../config/route-list'
+import type { RouteEntry } from '../config/route-list'
+import { navigate } from '../config/navigation'
+import { demoEnglish as english } from '../locale/demo-language'
+
+defineProps<{ compact: boolean }>()
+type SearchEvent = { value: string }
+const entries = describeRoutes(pages)
+const open = ref(false)
+const query = ref('')
+const selected = ref(0)
+const width = ref(0)
+const height = ref(0)
+const matches = computed(() => {
+  const value = query.value.trim().toLowerCase()
+  return entries.filter(item => (item.title + ' ' + item.path + ' ' + item.middleware.join(' ')).toLowerCase().includes(value))
+})
+
+function currentPage() {
+  const stack = getCurrentPages()
+  return stack.length > 0 ? stack[stack.length - 1] : null
+}
+// Tab 和普通页面都会被缓存，只有当前页面响应快捷键。
+const owner = currentPage()
+function resize(): void {
+  const info = uni.getWindowInfo()
+  width.value = Math.min(540, info.windowWidth - 32)
+  height.value = Math.max(96, Math.min(360, info.windowHeight - 230))
+}
+function show(): void {
+  resize()
+  query.value = ''
+  selected.value = 0
+  open.value = true
+}
+function search(detail: SearchEvent): void {
+  if (query.value === detail.value) return
+  query.value = detail.value
+  selected.value = 0
+}
+function label(item: RouteEntry): string {
+  if (item.path === '/subpackages/task/detail') return english.value ? 'Pick a task' : '先选事项'
+  if (item.middleware.length > 0) return item.middleware.join(', ')
+  if (item.tab) return 'Tab'
+  if (item.group.length > 0) return english.value ? 'Package' : '分包'
+  return english.value ? 'Main' : '主包'
+}
+function jump(item: RouteEntry): void {
+  open.value = false
+  navigate(item.path === '/subpackages/task/detail' ? '/pages/tasks/tasks' : item.path)
+}
+function copy(item: RouteEntry): void {
+  uni.setClipboardData({
+    data: item.path,
+    fail: () => { uni.showToast({ title: english.value ? 'Copy failed' : '复制失败', icon: 'none' }) },
+  })
+}
+function keyboard(event: KeyboardEvent): void {
+  if (currentPage() !== owner || event.isComposing) return
+  if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+    event.preventDefault()
+    if (open.value) open.value = false
+    else show()
+    return
+  }
+  if (!open.value) return
+  if (event.key === 'Escape') {
+    open.value = false
+    return
+  }
+  if (!(event.target instanceof HTMLInputElement) || !event.target.closest('.kl-finder')) return
+  // H5 原生输入事件可能先于组件的更新通知，连续按键以输入框当前内容为准。
+  if (event.key !== 'Enter' && event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return
+  search({ value: event.target.value })
+  const size = matches.value.length
+  if (size === 0) return
+  if (event.key === 'Enter') {
+    event.preventDefault()
+    const choice = matches.value[selected.value]
+    if (choice != null) jump(choice)
+  } else {
+    event.preventDefault()
+    selected.value = (selected.value + (event.key === 'ArrowDown' ? 1 : -1) + size) % size
+  }
+}
+watch(selected, () => {
+  void nextTick(() => { document.querySelector('.kl-finder .kl-find-selected')?.scrollIntoView({ block: 'nearest' }) })
+})
+function closePanel(): void { open.value = false }
+watch(open, value => {
+  if (value) {
+    void nextTick(() => { document.querySelector<HTMLInputElement>('.kl-finder input')?.focus() })
+  }
+})
+onMounted(() => {
+  document.addEventListener('keydown', keyboard)
+  window.addEventListener('hashchange', closePanel)
+  uni.onWindowResize(resize)
+})
+onUnmounted(() => {
+  document.removeEventListener('keydown', keyboard)
+  window.removeEventListener('hashchange', closePanel)
+  uni.offWindowResize(resize)
+})
+// #endif
+</script>
+
+<template>
+  <!-- #ifdef WEB -->
+  <view class="kl-route-tool">
+    <view class="kl-route-open kl-hit" tabindex="0" role="button" :aria-label="english ? 'Find a page' : '查找页面'" @click="show" @keydown.enter="show">
+      <wd-icon name="search-line" :size="20" color="var(--kl-ink)" />
+      <text v-if="!compact" class="kl-route-shortcut">{{ english ? 'Find a page' : '查找页面' }}  Ctrl K</text>
+    </view>
+    <wd-popup v-model="open" round>
+      <view v-if="open" class="kl-finder" :style="{ width: width + 'px' }" role="dialog" aria-modal="true" :aria-label="english ? 'Routes' : '页面路由'">
+        <view class="kl-find-head">
+          <text class="kl-find-title">{{ english ? 'Find a page' : '查找页面' }} · {{ matches.length }}</text>
+          <view class="kl-find-icon kl-hit" tabindex="0" role="button" :aria-label="english ? 'Close' : '关闭'" @click="open = false" @keydown.enter="open = false">
+            <wd-icon name="close" :size="20" color="var(--kl-muted)" />
+          </view>
+        </view>
+        <view class="kl-find-input">
+          <wd-input :model-value="query" :placeholder="english ? 'Title, path or middleware' : '输入标题、路径或中间件'" prefix-icon="search-line" clearable compact focus @input="search" @clear="search({ value: '' })" />
+        </view>
+        <scroll-view scroll-y :style="{ height: height + 'px' }">
+          <text v-if="matches.length === 0" class="kl-find-empty">{{ english ? 'No matching pages' : '没有匹配的页面' }}</text>
+          <view v-for="(item, index) in matches" :key="item.path" class="kl-find-row" :class="{ 'kl-find-selected': index === selected }">
+            <view class="kl-find-link kl-hit" tabindex="0" role="button" @click="jump(item)" @keydown.enter="jump(item)">
+              <view class="kl-find-line">
+                <text class="kl-find-name">{{ item.title }}</text>
+                <text class="kl-find-tag">{{ label(item) }}</text>
+              </view>
+              <text class="kl-find-path">{{ item.path }}</text>
+            </view>
+            <view class="kl-find-icon kl-hit" tabindex="0" role="button" :aria-label="(english ? 'Copy ' : '复制 ') + item.path" @click="copy(item)" @keydown.enter="copy(item)">
+              <wd-icon name="copy" :size="18" color="var(--kl-muted)" />
+            </view>
+          </view>
+        </scroll-view>
+        <text class="kl-find-guide">{{ compact ? (english ? 'Tap to open · Copy path on the right' : '点击打开页面 · 右侧复制路径') : (english ? '↑ ↓ Select     Enter Open     Esc Close' : '↑ ↓ 选择     Enter 打开     Esc 关闭') }}</text>
+      </view>
+    </wd-popup>
+  </view>
+  <!-- #endif -->
+</template>
+
+<style>
+/* #ifdef WEB */
+.kl-route-open, .kl-find-row, .kl-find-line, .kl-find-head { display: flex; flex-direction: row; align-items: center; }
+.kl-route-open, .kl-find-icon { min-width: 44px; align-items: center; justify-content: center; }
+.kl-route-shortcut { margin: 0 10px 0 8px; color: var(--kl-muted); font-size: 13px; }
+.kl-finder { padding: 6px 12px 0; box-sizing: border-box; background-color: var(--kl-panel); }
+.kl-find-head { justify-content: space-between; padding-left: 8px; }
+.kl-find-title { color: var(--kl-ink); font-size: 17px; font-weight: bold; }
+.kl-find-input { background-color: var(--kl-faint); padding: 6px 12px; border: 1px solid var(--kl-brand); border-radius: 10px; margin: 6px 0 12px; }
+.kl-find-link { flex: 1; min-width: 0; padding: 9px 0 9px 12px; }
+.kl-find-selected { background-color: var(--kl-tint); border-radius: 9px; }
+.kl-find-name { color: var(--kl-ink); font-size: 15px; font-weight: bold; }
+.kl-find-tag { margin-left: 10px; color: var(--kl-brand); font-size: 12px; }
+.kl-find-empty, .kl-find-path, .kl-find-guide { color: var(--kl-muted); font-size: 12px; }
+.kl-find-empty { padding: 24px 0; text-align: center; }
+.kl-find-path { margin-top: 4px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.kl-find-guide { border-top: 1px solid var(--kl-line); padding: 12px 8px; }
+/* #endif */
+</style>

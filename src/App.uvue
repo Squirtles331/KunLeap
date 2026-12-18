@@ -1,0 +1,68 @@
+<script setup lang="ts">
+	// #ifdef WEB || APP-ANDROID || APP-IOS || MP-WEIXIN
+	import { recordEvent } from './config/diagnostics'
+	import { onLaunch, onError, onShow, onHide } from '@dcloudio/uni-app'
+	import { restoreDemoLanguage } from './locale/demo-language.ts'
+	// #endif
+	// #ifdef WEB || MP-WEIXIN
+	import { onPageNotFound } from '@dcloudio/uni-app'
+	// #endif
+	// #ifdef APP-ANDROID || APP-HARMONY
+	import { onExit, onLastPageBackPress } from '@dcloudio/uni-app'
+	// #endif
+
+	// #ifdef WEB || APP-ANDROID || APP-IOS || MP-WEIXIN
+	onLaunch(() => {
+		recordEvent('app', 'info', 1)
+		restoreDemoLanguage()
+	})
+	onShow(() => { recordEvent('app', 'info', 2) })
+	onHide(() => { recordEvent('app', 'info', 3) })
+	onError(() => { recordEvent('app', 'error', 0) })
+	// #endif
+
+	// #ifdef WEB || MP-WEIXIN
+	// 冷启动访问失效链接时只记录错误类别，不保留路径、参数或令牌。
+	onPageNotFound(() => {
+		recordEvent('navigation', 'warn', 404)
+		uni.reLaunch({
+			url: '/pages/index/index',
+			fail: () => { recordEvent('navigation', 'error', 500) },
+		})
+	})
+	// #endif
+
+	// #ifdef APP-ANDROID || APP-HARMONY
+	let firstBackTime = 0
+	onLastPageBackPress(() => {
+		if (firstBackTime === 0) {
+			uni.showToast({
+				title: '再按一次退出应用',
+				position: 'bottom',
+			})
+			firstBackTime = Date.now()
+			setTimeout(() => {
+				firstBackTime = 0
+			}, 2000)
+		} else if (Date.now() - firstBackTime < 2000) {
+			firstBackTime = Date.now()
+			uni.exit()
+		}
+	})
+
+	onExit(() => {
+		firstBackTime = 0
+	})
+	// #endif
+</script>
+
+<style>
+	/*每个页面公共css */
+	.uni-row {
+		flex-direction: row;
+	}
+
+	.uni-column {
+		flex-direction: column;
+	}
+</style>
