@@ -14,12 +14,20 @@ const diagnostics = new Map<string, string[]>()
 const tags = Object.keys(examples).sort()
 type Context = import('../e2e/node_modules/playwright/index.js').BrowserContext
 
-async function openPage(context: Context, errors: string[]) {
+async function openPage(context: Context, errors: string[], pickerWarnings?: string[]) {
 	const page = await context.newPage()
 	page.setDefaultTimeout(3000)
 	page.on('pageerror', error => errors.push(error.message))
 	page.on('console', message => {
-		if (message.type() === 'error' || message.type() === 'warning') errors.push(message.text())
+		// DCloud 在 imageInput.click() 后检查自己的交互标志。只有实际完成选图的用例可单独报告这条提示。
+		if (
+			pickerWarnings && message.type() === 'warning'
+			&& message.text() === '文件选择器对话框只能在由用户激活时显示'
+		) {
+			pickerWarnings.push(message.text())
+			console.warn('wd-upload · DCloud H5 · ' + message.text())
+		}
+		else if (message.type() === 'error' || message.type() === 'warning') errors.push(message.text())
 	})
 	await page.route('**/*', route => {
 		const url = new URL(route.request().url())
@@ -59,7 +67,8 @@ async function check(tag: string, context: Context) {
 	const sample = examples[tag]
 	if (!sample) throw new Error(tag)
 	const errors: string[] = []
-	const page = await openPage(context, errors)
+	const pickerWarnings: string[] = []
+	const page = await openPage(context, errors, tag === 'wd-upload' ? pickerWarnings : undefined)
 	const selector = sample.proof ?? '.' + tag
 	const evidence = [
 		(sample.action ? '点击后' : tag === 'wd-backtop' ? '滚动后' : '') + '可见 ' + selector,
@@ -86,6 +95,19 @@ async function check(tag: string, context: Context) {
 			await key('0')
 			await page.getByText('请到 8 号柜取件').waitFor()
 			evidence.push('错误取件码、退格修改、匹配演示柜号')
+		}
+		if (tag === 'wd-upload') {
+			const [picker] = await Promise.all([
+				page.waitForEvent('filechooser'),
+				page.locator('.wd-upload__evoke').click(),
+			])
+			await picker.setFiles('src/static/mark.png')
+			await page.locator('.wd-upload__picture').waitFor()
+			await page.locator('.wd-upload__close').click()
+			await page.locator('.wd-upload__preview').waitFor({ state: 'hidden' })
+			evidence.push('本地 PNG 选图、缩略图显示和移除，未上传')
+			if (pickerWarnings.length > 1) throw new Error('重复出现选图提示')
+			if (pickerWarnings.length === 1) evidence.push('DCloud 警告 · ' + pickerWarnings[0])
 		}
 		if (tag === 'wd-form' || tag === 'wd-form-item') {
 			const submit = page.locator('.wd-button').first()

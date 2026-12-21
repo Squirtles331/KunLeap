@@ -36,6 +36,14 @@ npm run docs:build
 
 test:clean 在独立目录验证初始化项目、页面生成和接口生成。test:e2e 从空服务地址启动 dev，验证自动 HTTP Mock。test:configured 启动独立测试服务，验证配置地址优先和 503 恢复。test:playground 检查无服务的本机事项和离线面板，test:h5 使用隔离产物和回环 Mock。保留测试进程退出码，不要发布 .cache 中的产物。
 
+## 定位依赖检查失败
+
+在完整仓库里，`npm run check:deps` 先执行 `npm ls --all`，通过后再执行 `npm audit`。如果日志已经出现 `# npm audit report`，说明前一步依赖树检查成功。GitHub Actions 将两项分开显示，审计摘要会列出公告直接涉及的包、版本及链接。受影响的上层依赖也计入 npm 的总数。
+
+- 依赖树异常时，先查看 `missing`、`invalid` 或 `ELSPROBLEMS`，在干净检出中按锁文件安装并检查 peer 版本。
+- 审计有告警时，用 `npm explain vite` 等命令定位来源。先检查建议版本能否与 DCloud 和插件共同安装，再在隔离目录复测。避免用 `npm audit fix --force` 强制替换整个编译器。
+- 如果缺少有效的审计报告，先核对 npm registry 连接和响应。当前限制见[安全说明](https://github.com/Squirtles331/KunLeap/blob/master/SECURITY.md)。
+
 ## 复测 H5 性能
 
 安装 QA 工具后，在完整仓库运行 `npm run test:performance`。它与 `test:h5` 共用端口和构建目录，请串行执行。测试使用生产模式构建的 H5 VDOM 产物和本机 HTTP Mock，依次新建三个浏览器上下文。登录和详情走本机服务，事项列表用固定的两页合成数据。

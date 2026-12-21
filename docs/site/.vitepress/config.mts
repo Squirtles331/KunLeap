@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { basename } from 'node:path'
+import { localDevPlugin } from '../../../scripts/local-dev.ts'
 import { names } from '../../../tests/wot-lab/catalog.ts'
 
 const repository = 'https://gitee.com/songtonngxue/kun-lear'
@@ -12,8 +13,8 @@ export default {
   base: process.env.DOCS_BASE || '/',
   lastUpdated: false,
   vite: {
+    plugins: [localDevPlugin({ docs: true })],
     server: { host: '127.0.0.1', cors: false },
-    preview: { host: '127.0.0.1' },
   },
   themeConfig: {
     socialLinks: [{ icon: 'github', link: 'https://github.com/Squirtles331/KunLeap' }],

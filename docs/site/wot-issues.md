@@ -18,7 +18,7 @@ npm run wot:audit
 - `wot:audit` 检查整个安装包。**当前预期退出码为 2**，表示仍有严格类型诊断。脚本异常、文件指纹不符或对照结果不一致会中止检查。应用门禁和全库审计各自保留真实结果。
 - 每个阶段都有 `.json` 编译配置、`.log` 完整报错和 `.diagnostics.json` 定位清单。`before` 日志保留修补前的位置，副本最终停在 `after` 状态。重做两阶段对照时请重新执行命令。
 
-本次环境为 Windows x64、Node.js 24.23.0、TypeScript 6.0.3、Vue 3.4.21、vue-tsc 3.4.1、`@dcloudio/types@3.4.31`。全量检查沿用 `tsconfig.app.json` 的 `strict`、`strictTemplates`、`noUncheckedIndexedAccess`、`erasableSyntaxOnly`，并设 `skipLibCheck: false`。
+本次环境为 Windows x64、Node.js 24.23.0、TypeScript 6.0.3、npm Vue 3.5.47、vue-tsc 3.4.1、`@dcloudio/types@3.4.31`。全量检查沿用 `tsconfig.app.json` 的 `strict`、`strictTemplates`、`noUncheckedIndexedAccess`、`erasableSyntaxOnly`，并设 `skipLibCheck: false`。
 
 ## 覆盖了哪些文件
 
@@ -28,8 +28,8 @@ npm run wot:audit
 
 | 对照 | 输入 | 诊断 | 涉及组件目录 | 退出码 |
 | --- | --- | ---: | ---: | ---: |
-| `before` | 2.5.1 修补前的 632 个文件 | 447 | 53 | 2 |
-| `after` | 同一份源码，仅加入 PR #247 三处修改 | 444 | 52 | 2 |
+| `before` | 2.5.1 修补前的 632 个文件 | 456 | 53 | 2 |
+| `after` | 同一份源码，仅加入 PR #247 三处修改 | 453 | 52 | 2 |
 | `ts-only` | 上一行中报错的 50 个 TS 文件，用 tsc 和官方 uni 类型复查 | 287 | 33 | 2 |
 | `minimal` | 4 个 TS 文件，不加载项目声明或 uni 全局类型 | 13 | 4 | 2 |
 | `host-only` | 按需探测前只加载项目的环境及组件声明 | 0 | 0 | 0 |
@@ -83,7 +83,7 @@ npm run wot:audit -- wd-avatar wd-img wd-text wd-picker-view wd-picker wd-dateti
 
 ### 不依赖业务工程的最小复现
 
-在空 npm 项目使用 `typescript@6.0.3`、`vue@3.4.21` 和 `@wot-ui/x@2.5.1`。把下面的配置保存为 `minimal.json`，运行 `npm exec -- tsc -p minimal.json --pretty false`。配置直接列出四个文件，保留严格检查，不依赖 KunLeap 配置。在当前仓库运行 `npm run wot:audit` 也会生成相同的配置及 `minimal.log`。
+在空 npm 项目使用 `typescript@6.0.3`、`vue@3.5.47` 和 `@wot-ui/x@2.5.1`。把下面的配置保存为 `minimal.json`，运行 `npm exec -- tsc -p minimal.json --pretty false`。配置直接列出四个文件，保留严格检查，不依赖 KunLeap 配置。在当前仓库运行 `npm run wot:audit` 也会生成相同的配置及 `minimal.log`。
 
 ```json
 {
@@ -115,13 +115,20 @@ npm run wot:audit -- wd-avatar wd-img wd-text wd-picker-view wd-picker wd-dateti
 | `wd-text/format-text.ts` 第 66、67 行 | `TS2345` 和 `TS18048`。`split` 后整数部分仍可能缺失。 | 解构时为首项给出符合格式化约定的默认值。 |
 | `wd-rich-text/limits.ts` 第 7 行 | `TS1294`。构造函数参数属性需要额外转译。 | 显式声明 `code` 字段并在构造函数中赋值，保持错误类型和字段值。 |
 
-### Vue 文件中的 157 条
+### Vue 文件中的 166 条
 
-41 个 Vue 文件涉及 36 个组件目录。可按以下三组复核，目录在组间可能重叠。
+42 个 Vue 文件涉及 37 个组件目录。可按以下四组复核，目录在组间可能重叠。
 
 - **103 条与可能缺值有关**，分布在 25 个目录。较集中于 `wd-calendar-view` 18 条、`wd-signature` 15 条、`wd-cascader` 和 `wd-tabs` 各 9 条。复查数组、对象索引和可选值后再决定边界行为。
 - **1 条双向绑定类型不匹配**。`wd-calendar-view/month-panel/month-panel.vue` 第 68 行创建字符串 `timeValue`，第 733 行将其双向绑定给 `wd-datetime-picker-view`。后者的 `update:modelValue` 声明可发出字符串或数字。`strictTemplates` 报 `TS2322`。可按时间模式收窄事件类型，或在接收时检查并转换。用 `wd-calendar-view` 单入口即可复现。
+- **9 条上传图标的计算属性类型不匹配**。Vue 3.5.47 下，`wd-upload/wd-upload.vue` 第 314、323、332、341、350、359、368、377、386 行的 `rendered` 传入只读 `ComputedRef<boolean>`，接收方要求可写计算属性，报 `TS2741`。与 Vue 3.4.21 的全量结果逐位置对照，新增诊断均在这里。建议维护者确认只读取值时能否接受只读计算属性。在 H5 选择本地 PNG 后，缩略图可以显示并移除。示例关闭自动上传，未验证向真实服务上传。
 - **53 条需先核对宿主模板类型**，分布在 21 个目录。43 条 `TS2353` 涉及 `direction`、触摸事件等属性，10 条 `TS2339` 涉及 `swiper`、`swiper-item` 和 `rich-text`。项目只声明实际使用的原生组件属性，审计保留这些差异。反馈前应逐项核对 DCloud 对应平台的标签及事件类型，不能将这 53 条直接归为上游缺陷。
+
+## 上传控件的选图提示
+
+H5 VDOM 使用 Chrome 159.0.8154.110 打开 [wd-upload 示例](./components/wd-upload.md)。点击相机图标，选择本机 PNG，待缩略图出现后点击移除。鼠标和触控模拟均能打开文件选择器、显示缩略图并移除，控制台同时提示「文件选择器对话框只能在由用户激活时显示」。
+
+DCloud 5.39 的 `@dcloudio/uni-h5/dist-x/uni-h5.es.js` 第 24649–24651 行在调用 `imageInput.click()` 后读取内部交互标志并发出提示。该提示本身无法判断浏览器是否接受了选图请求。回归测试记录这条警告，仍要求浏览器发出文件选择事件、缩略图可见并可移除。其他告警、脚本异常、无法选图或无法移除均判为失败。
 
 ## easycom 与运行验证
 

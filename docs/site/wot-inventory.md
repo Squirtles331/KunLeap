@@ -234,7 +234,7 @@
 - <span id="sample-wd-tooltip"></span>`wd-tooltip`　`点击后可见 .wd-tooltip__inner · 保存后可继续修改`
 - <span id="sample-wd-tour"></span>`wd-tour`　`点击后可见 .wd-tour · 先看这里`
 - <span id="sample-wd-transition"></span>`wd-transition`　`可见 .wd-transition · 淡入内容`
-- <span id="sample-wd-upload"></span>`wd-upload`　`可见 .wd-upload`
+- <span id="sample-wd-upload"></span>`wd-upload`　`可见 .wd-upload · 本地 PNG 选图、缩略图显示和移除，未上传 · DCloud 警告 · 文件选择器对话框只能在由用户激活时显示`
 - <span id="sample-wd-video-preview"></span>`wd-video-preview`　`点击后可见 .wd-video-preview video · 已播放本地视频`
 - <span id="sample-wd-watermark"></span>`wd-watermark`　`可见 .wd-watermark canvas · 已检查画布像素`
 

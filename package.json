@@ -40,7 +40,7 @@
     "test:wot": "node scripts/wot-lab.ts",
     "docs:dev": "node .cache/qa/node_modules/vitepress/bin/vitepress.js dev docs/site",
     "docs:build": "node .cache/qa/node_modules/vitepress/bin/vitepress.js build docs/site",
-    "docs:preview": "node .cache/qa/node_modules/vitepress/bin/vitepress.js preview docs/site",
+    "docs:preview": "node scripts/docs.ts",
     "test:templates": "node tests/e2e/node_modules/@playwright/test/cli.js test -c tests/e2e/templates.config.ts",
     "test:official:h5": "node scripts/test-official-h5.ts",
     "dev:app-android": "node scripts/uni.ts dev app-android",
@@ -70,7 +70,7 @@
     "@uni-helper/uni-promises": "0.6.2",
     "@uni-helper/uni-use": "0.21.0",
     "@wot-ui/x": "2.5.1",
-    "vue": "3.4.21"
+    "vue": "3.5.47"
   },
   "overrides": {
     "@uni-helper/uni-use@0.21.0": {
@@ -88,7 +88,9 @@
     "postcss-selector-parser@6.1.2": "6.1.6",
     "semver@7.6.3": "7.8.6",
     "source-map-js@1.2.1": "1.3.0",
-    "ws@8.18.0": "8.23.3"
+    "ws@8.18.0": "8.23.3",
+    "esbuild@<0.25.0": "0.25.12",
+    "@vue/server-renderer@3.4.21": "3.5.47"
   },
   "devDependencies": {
     "@dcloudio/uni-uts-v1": "3.0.0-5030920261208003",

@@ -11,7 +11,8 @@ KunLeap 的自有源码和配套插图采用 [MIT 许可证](LICENSE)。第三�
 | 组件 | 版本 | 许可 |
 | --- | --- | --- |
 | DCloud uni-app、uni-app-plus、uni-h5、uni-mp-weixin、vite-plugin-uni、uni-uts-v1 | 3.0.0-5030920261208003 | Apache-2.0 |
-| Wot UI X、Vue | 2.5.1、3.4.21 | MIT |
+| Wot UI X、Vue、@vue/server-renderer | 2.5.1、3.5.47、3.5.47 | MIT |
+| esbuild（DCloud 与 Vite 使用） | 0.25.12 | MIT |
 | uni-helper 的 uni-network、uni-promises、uni-use | 1.3.0、0.6.2、0.21.0 | MIT |
 | uni-helper 的 Components、Manifest、Middleware、Platform 插件 | 0.5.0、0.8.0、0.2.0、0.3.0 | MIT |
 | dayjs、es-toolkit | 1.11.23、1.53.2 | MIT |

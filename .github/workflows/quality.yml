@@ -54,5 +54,16 @@ jobs:
         with:
           node-version: 24.23.0
           cache: npm
-      - run: npm ci --strict-peer-deps --libc=gnu
-      - run: npm run check:deps
+      - id: install
+        run: npm ci --strict-peer-deps --libc=gnu
+      - name: Check installed dependencies
+        run: npm ls --all > "$RUNNER_TEMP/npm-tree.txt"
+      - name: Audit dependencies against the npm registry
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        shell: bash
+        run: |
+          set -eo pipefail
+          npm audit --json | tee "$RUNNER_TEMP/npm-audit.json"
+      - name: Summarize npm security advisories
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: node scripts/audit-summary.ts "$RUNNER_TEMP/npm-audit.json" >> "$GITHUB_STEP_SUMMARY"
