@@ -15,7 +15,7 @@ onHide(() => { visible.value = false })
 </script>
 
 <template>
-  <!-- #ifdef APP -->
+  <!-- #ifdef APP && !VUE3-VAPOR -->
   <scroll-view style="flex: 1">
   <!-- #endif -->
   <DefaultLayout section="home">
@@ -23,7 +23,7 @@ onHide(() => { visible.value = false })
     <WorkspaceOverview :visible="visible" />
     <!-- #endif -->
   </DefaultLayout>
-  <!-- #ifdef APP -->
+  <!-- #ifdef APP && !VUE3-VAPOR -->
   </scroll-view>
   <!-- #endif -->
 </template>

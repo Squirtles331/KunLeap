@@ -129,6 +129,10 @@ async function confirmSignOut(): Promise<void> {
             <view v-if="hasApi && session.user == null && !signingOut" class="kl-profile__action">
               <wd-button :text="demoEnglish ? 'Go to sign-in' : '前往登录'" size="large" block @click="openLogin" />
             </view>
+            <!-- #ifdef APP -->
+            <view v-if="showRole && session.user != null" class="kl-hit">
+            <!-- #endif -->
+            <!-- #ifndef APP -->
             <view
               v-if="showRole && session.user != null"
               class="kl-hit"
@@ -137,6 +141,7 @@ async function confirmSignOut(): Promise<void> {
               @keydown.enter="openSession"
               @keydown.space.prevent="openSession"
             >
+            <!-- #endif -->
               <wd-cell
                 :title="demoEnglish ? 'Account and statistics' : '账户与统计'"
                 title-width="85%"
@@ -152,7 +157,12 @@ async function confirmSignOut(): Promise<void> {
                   </view>
                 </template>
               </wd-cell>
+            <!-- #ifndef APP -->
             </view>
+            <!-- #endif -->
+            <!-- #ifdef APP -->
+            </view>
+            <!-- #endif -->
           </view>
           <ProfilePreferences
             :theme="session.theme"

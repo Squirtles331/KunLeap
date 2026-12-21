@@ -46,57 +46,67 @@ const rows = computed((): TaskRow[] => {
 
 <template>
   <view class="task-results">
-    <view
-      v-for="row in rows"
-      :key="row.task.id"
-      class="task-result"
-      role="button"
-      tabindex="0"
-      @keydown.enter="emit('open', row.task.id)"
-    >
-      <wd-cell
-        clickable
-        is-link
-        center
-        value-align="left"
-        :border="false"
-        @click="emit('open', row.task.id)"
+    <template v-for="row in rows" :key="row.task.id">
+      <!-- #ifdef APP -->
+      <view class="task-result">
+      <!-- #endif -->
+      <!-- #ifndef APP -->
+      <view
+        class="task-result"
+        role="button"
+        tabindex="0"
+        @keydown.enter="emit('open', row.task.id)"
       >
-        <view class="task-result-row">
-          <view class="task-result-icon">
-            <wd-icon v-if="row.task.status === 'done'" name="check-circle-fill" :size="22" color="var(--kl-brand)" />
-            <wd-icon v-else-if="row.task.status === 'in_progress'" name="clock-circle" :size="22" color="var(--kl-blue)" />
-            <wd-icon v-else name="uncheck-circle" :size="22" color="var(--kl-muted)" />
-          </view>
-          <view class="task-result-content" :class="{ 'task-result-stacked': compact }">
-            <view class="task-result-copy" :class="{ 'task-result-copy-wide': !compact }">
-              <text class="task-result-title" :class="{ 'task-result-complete': row.task.status === 'done' }">{{ row.task.title }}</text>
-              <text v-if="!compact && row.task.description.length > 0" class="task-result-description">{{ row.task.description }}</text>
+      <!-- #endif -->
+        <wd-cell
+          clickable
+          is-link
+          center
+          value-align="left"
+          :border="false"
+          @click="emit('open', row.task.id)"
+        >
+          <view class="task-result-row">
+            <view class="task-result-icon">
+              <wd-icon v-if="row.task.status === 'done'" name="check-circle-fill" :size="22" color="var(--kl-brand)" />
+              <wd-icon v-else-if="row.task.status === 'in_progress'" name="clock-circle" :size="22" color="var(--kl-blue)" />
+              <wd-icon v-else name="uncheck-circle" :size="22" color="var(--kl-muted)" />
             </view>
-            <view class="task-result-meta" :class="{ 'task-result-meta-mobile': compact }">
-              <view class="task-result-attributes">
-                <text
-                  class="task-result-label"
-                  :class="{ 'task-result-done': row.task.status === 'done', 'task-result-progress': row.task.status === 'in_progress' }"
-                >
-                  {{ taskStatusLabel(row.task.status, english) }}
-                </text>
-                <view class="task-result-divider" />
-                <text class="task-result-label" :class="{ 'task-result-high': row.task.priority === 'high' }">
-                  {{ taskPriorityLabel(row.task.priority, english) }}{{ english ? ' priority' : '优先级' }}
-                </text>
+            <view class="task-result-content" :class="{ 'task-result-stacked': compact }">
+              <view class="task-result-copy" :class="{ 'task-result-copy-wide': !compact }">
+                <text class="task-result-title" :class="{ 'task-result-complete': row.task.status === 'done' }">{{ row.task.title }}</text>
+                <text v-if="!compact && row.task.description.length > 0" class="task-result-description">{{ row.task.description }}</text>
               </view>
-              <view v-if="row.due.length > 0 || !compact" class="task-result-date">
-                <wd-icon name="calendar-line" :size="14" :color="row.overdue ? 'var(--kl-alert)' : 'var(--kl-muted)'" />
-                <text class="task-result-label task-result-date-copy" :class="{ 'task-result-overdue': row.overdue }">
-                  {{ row.due.length > 0 ? row.due : (english ? 'No due date' : '未设日期') }}
-                </text>
+              <view class="task-result-meta" :class="{ 'task-result-meta-mobile': compact }">
+                <view class="task-result-attributes">
+                  <text
+                    class="task-result-label"
+                    :class="{ 'task-result-done': row.task.status === 'done', 'task-result-progress': row.task.status === 'in_progress' }"
+                  >
+                    {{ taskStatusLabel(row.task.status, english) }}
+                  </text>
+                  <view class="task-result-divider" />
+                  <text class="task-result-label" :class="{ 'task-result-high': row.task.priority === 'high' }">
+                    {{ taskPriorityLabel(row.task.priority, english) }}{{ english ? ' priority' : '优先级' }}
+                  </text>
+                </view>
+                <view v-if="row.due.length > 0 || !compact" class="task-result-date">
+                  <wd-icon name="calendar-line" :size="14" :color="row.overdue ? 'var(--kl-alert)' : 'var(--kl-muted)'" />
+                  <text class="task-result-label task-result-date-copy" :class="{ 'task-result-overdue': row.overdue }">
+                    {{ row.due.length > 0 ? row.due : (english ? 'No due date' : '未设日期') }}
+                  </text>
+                </view>
               </view>
             </view>
           </view>
-        </view>
-      </wd-cell>
-    </view>
+        </wd-cell>
+      <!-- #ifndef APP -->
+      </view>
+      <!-- #endif -->
+      <!-- #ifdef APP -->
+      </view>
+      <!-- #endif -->
+    </template>
     <view v-if="loading && items.length > 0" class="task-results-footer">
       <wd-loading :size="20" direction="horizontal" :text="english ? 'Loading more' : '正在加载更多事项'" />
     </view>

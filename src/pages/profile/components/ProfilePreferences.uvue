@@ -19,6 +19,10 @@ const emit = defineEmits<PreferenceEvents>()
 
 <template>
   <view class="kl-preferences">
+    <!-- #ifdef APP -->
+    <view class="kl-hit">
+    <!-- #endif -->
+    <!-- #ifndef APP -->
     <view
       class="kl-hit"
       role="switch"
@@ -28,6 +32,7 @@ const emit = defineEmits<PreferenceEvents>()
       @keydown.enter="emit('changeTheme')"
       @keydown.space.prevent="emit('changeTheme')"
     >
+    <!-- #endif -->
       <wd-cell
         :title="demoEnglish ? 'Theme' : '主题'"
         :title-width="100"
@@ -48,7 +53,12 @@ const emit = defineEmits<PreferenceEvents>()
           </view>
         </view>
       </wd-cell>
+    <!-- #ifndef APP -->
     </view>
+    <!-- #endif -->
+    <!-- #ifdef APP -->
+    </view>
+    <!-- #endif -->
     <!-- #ifdef WEB -->
     <view
       class="kl-hit"
@@ -104,7 +114,12 @@ const emit = defineEmits<PreferenceEvents>()
         />
       </view>
     </wd-cell>
+    <!-- #ifdef APP -->
+    <view class="kl-hit">
+    <!-- #endif -->
+    <!-- #ifndef APP -->
     <view class="kl-hit" role="button" tabindex="0" @keydown.enter="emit('playground')" @keydown.space.prevent="emit('playground')">
+    <!-- #endif -->
       <wd-cell :title="demoEnglish ? 'Playground' : '框架演示'" title-width="85%" size="large" border center is-link @click="emit('playground')">
         <template #prefix>
           <view class="kl-preferences__icon">
@@ -112,8 +127,18 @@ const emit = defineEmits<PreferenceEvents>()
           </view>
         </template>
       </wd-cell>
+    <!-- #ifndef APP -->
     </view>
+    <!-- #endif -->
+    <!-- #ifdef APP -->
+    </view>
+    <!-- #endif -->
+    <!-- #ifdef APP -->
+    <view class="kl-hit">
+    <!-- #endif -->
+    <!-- #ifndef APP -->
     <view class="kl-hit" role="button" tabindex="0" @keydown.enter="emit('about')" @keydown.space.prevent="emit('about')">
+    <!-- #endif -->
       <wd-cell :title="demoEnglish ? 'About' : '关于应用'" title-width="85%" size="large" border center is-link @click="emit('about')">
         <template #prefix>
           <view class="kl-preferences__icon">
@@ -121,7 +146,12 @@ const emit = defineEmits<PreferenceEvents>()
           </view>
         </template>
       </wd-cell>
+    <!-- #ifndef APP -->
     </view>
+    <!-- #endif -->
+    <!-- #ifdef APP -->
+    </view>
+    <!-- #endif -->
   </view>
 </template>
 

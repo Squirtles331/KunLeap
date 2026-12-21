@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, onUnmounted, ref, watch } from 'vue'
+import { onPageShow, onResize } from '@dcloudio/uni-app'
 import { demoEnglish as english, demoErrorText } from '../locale/demo-language'
 import { demoTaskStats, listDemoTasks, updateDemoTask } from '../api/demo-tasks'
 import { demoEndpoint, demoError, demoMock } from '../network/demo'
@@ -11,6 +12,10 @@ import { taskStatusLabel } from '../types/task-label'
 import AgendaStrip from './AgendaStrip.uvue'
 import type { DemoTask, TaskStats, TaskQuery, TaskStatus } from '../types/demo-task'
 import DashboardSummary from './DashboardSummary.uvue'
+// #ifdef APP && VUE3-VAPOR
+// 显式引入，避免组件插件在 Vapor 下插入没有源码映射的代码。
+import KlBuildInfo from './global/KlBuildInfo.uvue'
+// #endif
 
 type WorkspaceProps = { visible: boolean }
 const props = defineProps<WorkspaceProps>()
@@ -26,9 +31,10 @@ const saving = ref('')
 const error = ref('')
 const width = ref(uni.getWindowInfo().windowWidth)
 const resize = (): void => { width.value = uni.getWindowInfo().windowWidth }
-onMounted(() => { uni.onWindowResize(resize) })
+onResize(resize)
+onPageShow(resize)
 let generation = 0
-onUnmounted(() => { generation++; uni.offWindowResize(resize) })
+onUnmounted(() => { generation++ })
 
 const calendar = computed(() => {
   const date = now.value
@@ -247,18 +253,38 @@ function files(): void { navigate('/pages/demo-session/demo-session') }
       <view class="kl-card kl-inbox" :class="{ 'kl-card-small': width < 640 }">
         <view class="kl-card-heading h5-info-row kl-flex kl-flex-row kl-items-center kl-justify-between">
           <text class="kl-card-title">{{ listTitle }}</text>
+          <!-- #ifdef APP -->
+          <view class="kl-more kl-hit" @click="viewDay">
+          <!-- #endif -->
+          <!-- #ifndef APP -->
           <view class="kl-more kl-hit" role="button" tabindex="0" @click="viewDay" @keydown.enter="viewDay">
+          <!-- #endif -->
             <text class="kl-more-copy">{{ !preview && selectedDate.length > 0 ? (english ? 'Day list' : '查看当日') : (english ? 'View all' : '查看全部') }}</text>
             <wd-icon name="arrow-right" color="var(--kl-brand)" :size="16" />
+          <!-- #ifndef APP -->
           </view>
+          <!-- #endif -->
+          <!-- #ifdef APP -->
+          </view>
+          <!-- #endif -->
         </view>
         <AgendaStrip v-if="agendaEnabled" :today="now" :selected="selectedDate" :english="english" @change="selectDay" />
         <view v-if="selectedDate.length > 0" class="kl-date-filter">
           <text class="kl-date-filter-key">{{ selectedDate }}</text>
+          <!-- #ifdef APP -->
+          <view class="kl-hit kl-unfilter" @click="selectDay('')">
+          <!-- #endif -->
+          <!-- #ifndef APP -->
           <view class="kl-hit kl-unfilter" role="button" tabindex="0" @click="selectDay('')" @keydown.enter="selectDay('')">
+          <!-- #endif -->
             <text class="kl-more-copy">{{ english ? 'Clear date' : '清除日期' }}</text>
             <wd-icon name="close" :size="14" color="var(--kl-brand)" />
+          <!-- #ifndef APP -->
           </view>
+          <!-- #endif -->
+          <!-- #ifdef APP -->
+          </view>
+          <!-- #endif -->
         </view>
         <wd-empty v-if="error" :tip="error"
           icon="exclamation-circle" :icon-size="32" custom-style="padding: 28px 16px;">
@@ -277,17 +303,32 @@ function files(): void { navigate('/pages/demo-session/demo-session') }
         </wd-empty>
         <view v-else>
           <view v-for="task in tasks" :key="task.id" class="kl-entry">
+            <!-- #ifdef APP -->
+            <view class="kl-check" :class="{ 'kl-hit': editable }">
+            <!-- #endif -->
+            <!-- #ifndef APP -->
             <view
               class="kl-check" :class="{ 'kl-hit': editable }" role="checkbox"
               :aria-checked="task.status === 'done'" :aria-disabled="!editable || !!saving"
               :aria-label="task.title" :tabindex="editable ? 0 : -1"
               @keydown.space.prevent="toggle(task)" @keydown.enter="toggle(task)"
             >
+            <!-- #endif -->
               <wd-loading v-if="saving === task.id" :size="18" />
               <wd-checkbox v-else :model-value="task.status === 'done'" :disabled="!editable || saving.length > 0 || busy"
                 checked-color="#168f76" custom-style="padding: 12px; margin: 0;" @update:model-value="toggle(task)" />
+            <!-- #ifndef APP -->
             </view>
+            <!-- #endif -->
+            <!-- #ifdef APP -->
+            </view>
+            <!-- #endif -->
+            <!-- #ifdef APP -->
+            <view class="kl-task kl-hit" @click="openTask(task.id)">
+            <!-- #endif -->
+            <!-- #ifndef APP -->
             <view class="kl-task kl-hit" role="button" tabindex="0" @click="openTask(task.id)" @keydown.enter="openTask(task.id)">
+            <!-- #endif -->
               <view class="kl-task-body">
                 <text class="kl-task-title" :class="{ 'kl-strike': task.status === 'done' }">{{ task.title }}</text>
                 <view class="kl-task-meta">
@@ -301,7 +342,12 @@ function files(): void { navigate('/pages/demo-session/demo-session') }
                 {{ taskStatusLabel(task.status, english) }}
               </wd-tag>
               <view v-if="width >= 640" class="kl-task-arrow"><wd-icon name="right" color="#91a39f" :size="16" /></view>
+            <!-- #ifndef APP -->
             </view>
+            <!-- #endif -->
+            <!-- #ifdef APP -->
+            </view>
+            <!-- #endif -->
           </view>
           <wd-button v-if="hasMore" :text="english ? 'Show more' : '显示更多'" variant="text" block :loading="loadingMore" :disabled="loadingMore || busy" @click="loadMore" />
         </view>
@@ -310,9 +356,19 @@ function files(): void { navigate('/pages/demo-session/demo-session') }
         <view class="kl-card" :class="{ 'kl-card-small': width < 640 }">
           <view class="kl-card-heading h5-info-row kl-flex kl-flex-row kl-items-center kl-justify-between">
             <text class="kl-card-title">{{ english ? 'Progress' : '事项进度' }}</text>
+            <!-- #ifdef APP -->
+            <view class="kl-hit kl-reload" @click="refresh">
+            <!-- #endif -->
+            <!-- #ifndef APP -->
             <view class="kl-hit kl-reload" tabindex="0" role="button" :aria-label="english ? 'Refresh' : '刷新统计'" @click="refresh" @keydown.enter="refresh">
+            <!-- #endif -->
               <wd-icon name="refresh" :size="19" color="var(--kl-muted)" />
+            <!-- #ifndef APP -->
             </view>
+            <!-- #endif -->
+            <!-- #ifdef APP -->
+            </view>
+            <!-- #endif -->
           </view>
           <DashboardSummary v-if="!error" :stats="summary" :english="english" :interactive="!preview && !busy" @filter="byStatus" />
           <text v-else class="kl-legend-note">{{ english ? 'Statistics unavailable' : '暂时无法获取进度' }}</text>
@@ -320,18 +376,48 @@ function files(): void { navigate('/pages/demo-session/demo-session') }
         <view class="kl-card kl-shortcuts" :class="{ 'kl-card-small': width < 640 }">
           <text class="kl-card-title">{{ english ? 'Shortcuts' : '快捷入口' }}</text>
           <view class="kl-link-grid">
+            <!-- #ifdef APP -->
+            <view class="kl-link kl-hit" @click="allTasks">
+            <!-- #endif -->
+            <!-- #ifndef APP -->
             <view class="kl-link kl-hit" tabindex="0" role="button" @click="allTasks" @keydown.enter="allTasks">
+            <!-- #endif -->
               <view class="kl-tile kl-tile-green"><wd-icon name="list" color="var(--kl-brand)" :size="24" /></view>
               <text class="kl-link-text">{{ english ? 'All tasks' : '事项列表' }}</text>
+            <!-- #ifndef APP -->
             </view>
+            <!-- #endif -->
+            <!-- #ifdef APP -->
+            </view>
+            <!-- #endif -->
+            <!-- #ifdef APP -->
+            <view class="kl-link kl-hit" @click="settings">
+            <!-- #endif -->
+            <!-- #ifndef APP -->
             <view class="kl-link kl-hit" tabindex="0" role="button" @click="settings" @keydown.enter="settings">
+            <!-- #endif -->
               <view class="kl-tile kl-tile-blue"><wd-icon name="settings" color="var(--kl-blue)" :size="23" /></view>
               <text class="kl-link-text">{{ english ? 'Settings' : '偏好设置' }}</text>
+            <!-- #ifndef APP -->
             </view>
+            <!-- #endif -->
+            <!-- #ifdef APP -->
+            </view>
+            <!-- #endif -->
+            <!-- #ifdef APP -->
+            <view class="kl-link kl-hit" @click="about">
+            <!-- #endif -->
+            <!-- #ifndef APP -->
             <view class="kl-link kl-hit" tabindex="0" role="button" @click="about" @keydown.enter="about">
+            <!-- #endif -->
               <view class="kl-tile kl-tile-yellow"><wd-icon name="info-circle" color="var(--kl-amber)" :size="24" /></view>
               <text class="kl-link-text">{{ english ? 'About' : '关于应用' }}</text>
+            <!-- #ifndef APP -->
             </view>
+            <!-- #endif -->
+            <!-- #ifdef APP -->
+            </view>
+            <!-- #endif -->
           </view>
         </view>
       </view>

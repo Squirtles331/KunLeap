@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import DefaultLayout from '../../layouts/default.uvue'
 // #ifdef WEB || APP-ANDROID || APP-IOS || MP-WEIXIN
-import { onHide, onLoad, onShow, onUnload } from '@dcloudio/uni-app'
-import { onMounted, onUnmounted, shallowRef } from 'vue'
+import { onHide, onLoad, onResize, onShow, onUnload } from '@dcloudio/uni-app'
+import { shallowRef } from 'vue'
 import DemoLoginForm from './components/DemoLoginForm.uvue'
 import { useDemoSession } from '../../stores/demo-session'
 import { demoEnglish, syncDemoNavigation } from '../../locale/demo-language.ts'
@@ -18,8 +18,7 @@ const resize = (): void => {
   wide.value = current.windowWidth >= 840
   height.value = current.windowHeight
 }
-onMounted(() => { uni.onWindowResize(resize) })
-onUnmounted(() => { uni.offWindowResize(resize) })
+onResize(resize)
 const restoring = shallowRef(true)
 const authenticated = shallowRef(false)
 let destination = resolveLoginDestination(null, null)
@@ -67,6 +66,7 @@ onLoad(async (options) => {
 })
 onHide(() => { active = false })
 onShow(() => {
+  resize()
   active = true
   if (!restoring.value && session.user !== null) openTarget()
 })

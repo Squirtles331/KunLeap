@@ -180,7 +180,12 @@ onUnmounted(() => { clearSearchTimer() })
 </script>
 
 <template>
+  <!-- #ifdef APP -->
+  <view class="task-filters">
+  <!-- #endif -->
+  <!-- #ifndef APP -->
   <view class="task-filters" :aria-label="english ? 'Search and filters' : '搜索和筛选'">
+  <!-- #endif -->
     <view class="task-filter-toolbar" :class="{ 'task-filter-stacked': compact }">
       <view class="task-filter-search" :class="{ 'task-filter-search-wide': !compact }">
         <view class="task-filter-input" :class="{ 'task-filter-focused': focused }">
@@ -229,7 +234,12 @@ onUnmounted(() => { clearSearchTimer() })
         />
       </view>
     </view>
+    <!-- #ifdef APP -->
+    <view v-if="expanded" class="task-priorities">
+    <!-- #endif -->
+    <!-- #ifndef APP -->
     <view v-if="expanded" class="task-priorities" :aria-label="english ? 'Priority' : '优先级'">
+    <!-- #endif -->
       <view v-for="item in priorities" :key="item.zh" class="task-filter-option">
         <wd-button
           :text="english ? item.en : item.zh"
@@ -241,7 +251,12 @@ onUnmounted(() => { clearSearchTimer() })
           @click="changePriority(item.value)"
         />
       </view>
+    <!-- #ifndef APP -->
     </view>
+    <!-- #endif -->
+    <!-- #ifdef APP -->
+    </view>
+    <!-- #endif -->
     <view v-if="datesEnabled" v-show="datesOpen" class="task-date-options">
       <view class="task-date-presets">
         <view v-for="choice in dueChoices" :key="choice.value" class="task-filter-option">
@@ -263,11 +278,21 @@ onUnmounted(() => { clearSearchTimer() })
       :title="english ? 'Due date' : '到期日期'" :model-value="taskDayTimestamp(dates.dueDate ?? '', today)"
       :min-date="firstTaskDay" :max-date="lastTaskDay" @confirm="chooseDay($event.value)" />
     <view v-if="hasConditions" class="task-filter-summary">
+      <!-- #ifdef APP -->
+      <view v-if="dateText.length > 0" class="task-due-chip" @click="changeDates({})">
+      <!-- #endif -->
+      <!-- #ifndef APP -->
       <view v-if="dateText.length > 0" class="task-due-chip" role="button" tabindex="0"
         :aria-label="english ? 'Clear date' : '清除日期'" @click="changeDates({})" @keydown.enter="changeDates({})">
+      <!-- #endif -->
         <text class="task-due-label">{{ dateText }}</text>
         <wd-icon name="close" :size="14" color="var(--kl-brand)" />
+      <!-- #ifndef APP -->
       </view>
+      <!-- #endif -->
+      <!-- #ifdef APP -->
+      </view>
+      <!-- #endif -->
       <wd-button
         :text="english ? 'Reset' : '重置筛选'"
         variant="text"
@@ -276,7 +301,12 @@ onUnmounted(() => { clearSearchTimer() })
         @click="resetFilters"
       />
     </view>
+    <!-- #ifdef APP -->
+    <view class="task-status-tabs">
+    <!-- #endif -->
+    <!-- #ifndef APP -->
     <view class="task-status-tabs" :aria-label="english ? 'Status' : '状态'">
+    <!-- #endif -->
       <view v-for="item in statuses" :key="item.zh" class="task-filter-option">
         <wd-button
           :text="english ? item.en : item.zh"
@@ -289,8 +319,18 @@ onUnmounted(() => { clearSearchTimer() })
         />
         <view class="task-filter-indicator" :class="{ 'task-filter-selected': status === item.value }" />
       </view>
+    <!-- #ifndef APP -->
     </view>
+    <!-- #endif -->
+    <!-- #ifdef APP -->
+    </view>
+    <!-- #endif -->
+  <!-- #ifndef APP -->
   </view>
+  <!-- #endif -->
+  <!-- #ifdef APP -->
+  </view>
+  <!-- #endif -->
 </template>
 
 <style>

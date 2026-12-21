@@ -2,8 +2,9 @@
 // #ifdef WEB || APP-ANDROID || APP-IOS || MP-WEIXIN
 import { navigate } from '../config/navigation'
 import { recordEvent } from '../config/diagnostics'
+import { onPageShow, onResize } from '@dcloudio/uni-app'
 import {
-  computed, onMounted, onUnmounted, ref, watch,
+  computed, onMounted, ref, watch,
   // #ifdef WEB
   defineAsyncComponent,
   // #endif
@@ -44,18 +45,25 @@ const themeVars = computed(() => {
     buttonPrimaryColor: accent, buttonPrimaryPlainBorder: accent,
   }
 })
-const narrowPhone = ref(uni.getWindowInfo().windowWidth < 380)
-const compact = ref(uni.getWindowInfo().windowWidth < 760)
+const windowInfo = uni.getWindowInfo()
+const narrowPhone = ref(windowInfo.windowWidth < 380)
+const compact = ref(windowInfo.windowWidth < 760)
 const accountName = computed(() => demoEndpoint && !session.user ? (english.value ? 'Sign in' : '登录') : (english.value ? 'My space' : '我的空间'))
 const statusBar = ref(0)
 // #ifdef APP-ANDROID || APP-IOS || MP-WEIXIN
-statusBar.value = uni.getWindowInfo().statusBarHeight ?? 0
+statusBar.value = windowInfo.statusBarHeight ?? 0
 // #endif
 const resize = (): void => {
-  const width = uni.getWindowInfo().windowWidth
-  compact.value = width < 760
-  narrowPhone.value = width < 380
+  const current = uni.getWindowInfo()
+  compact.value = current.windowWidth < 760
+  narrowPhone.value = current.windowWidth < 380
+  // #ifdef APP-ANDROID || APP-IOS || MP-WEIXIN
+  statusBar.value = current.statusBarHeight ?? 0
+  // #endif
 }
+onResize(resize)
+// 隐藏的 Tab 可能错过尺寸变化，返回页面时重新读取。
+onPageShow(resize)
 function updateBar(): void {
   if (props.section !== 'home' && props.section !== 'profile' && props.section !== 'tasks') return
   const dark = session.theme === 'dark'
@@ -71,9 +79,7 @@ watch(() => session.theme, () => { updateBar() })
 onMounted(() => {
   void session.restore()
   updateBar()
-  uni.onWindowResize(resize)
 })
-onUnmounted(() => { uni.offWindowResize(resize) })
 
 function home(): void {
   if (props.section !== 'home') uni.reLaunch({ url: '/pages/index/index' })
@@ -98,24 +104,54 @@ function account(): void {
     <wd-config-provider :theme="session.theme" :theme-vars="themeVars">
       <view v-if="section !== 'login'" class="kl-header" :class="{ 'kl-header-tight': narrowPhone }" :style="{ paddingTop: statusBar + 'px' }">
         <view class="kl-header-inner" :class="{ 'kl-header-small': compact }">
+          <!-- #ifdef APP -->
+          <view class="kl-brand kl-hit" @click="home">
+          <!-- #endif -->
+          <!-- #ifndef APP -->
           <view class="kl-brand kl-hit" role="button" tabindex="0" @click="home" @keydown.enter="home">
+          <!-- #endif -->
             <wd-icon name="/static/mark.png" :size="narrowPhone ? 26 : 36" />
             <text class="kl-brand-name" :class="{ 'kl-brand-mock': demoMock, 'kl-brand-small': narrowPhone }">{{ brand }}</text>
             <text v-if="demoMock" class="kl-mock-label">Mock</text>
+          <!-- #ifndef APP -->
           </view>
+          <!-- #endif -->
+          <!-- #ifdef APP -->
+          </view>
+          <!-- #endif -->
           <view class="kl-account">
             <!-- #ifdef WEB -->
             <DevRouteExplorer v-if="DevRouteExplorer" :compact="compact" />
             <!-- #endif -->
+            <!-- #ifdef APP -->
+            <view class="kl-mode kl-hit" @click="toggleTheme">
+            <!-- #endif -->
+            <!-- #ifndef APP -->
             <view class="kl-mode kl-hit" tabindex="0" role="button" :aria-label="english ? 'Switch theme' : '切换主题'" @click="toggleTheme" @keydown.enter="toggleTheme">
+            <!-- #endif -->
               <wd-icon :name="session.theme === 'dark' ? 'sun' : 'moon'" :size="21" color="var(--kl-ink)" />
+            <!-- #ifndef APP -->
             </view>
+            <!-- #endif -->
+            <!-- #ifdef APP -->
+            </view>
+            <!-- #endif -->
             <view v-if="!compact" class="kl-divider" />
+            <!-- #ifdef APP -->
+            <view class="kl-profile kl-hit" @click="account">
+            <!-- #endif -->
+            <!-- #ifndef APP -->
             <view class="kl-profile kl-hit" tabindex="0" role="button" :aria-label="accountName" @click="account" @keydown.enter="account">
+            <!-- #endif -->
               <view class="kl-avatar"><wd-avatar src="/static/portrait.png" :size="36" /></view>
               <text v-if="!compact" class="kl-user-name">{{ accountName }}</text>
               <wd-icon v-if="!compact" name="right" :size="14" color="var(--kl-muted)" />
+            <!-- #ifndef APP -->
             </view>
+            <!-- #endif -->
+            <!-- #ifdef APP -->
+            </view>
+            <!-- #endif -->
           </view>
         </view>
       </view>

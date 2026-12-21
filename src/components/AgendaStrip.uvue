@@ -19,15 +19,26 @@ function select(day: string): void {
 
 <template>
   <view class="kl-week">
-    <view
-      v-for="(item, index) in week" :key="item.key"
-      class="kl-week-day" :class="{ 'kl-week-today': index === 0, 'kl-week-active': selected === item.key }"
-      role="button" tabindex="0" :aria-label="item.key" :aria-pressed="selected === item.key"
-      @click="select(item.key)" @keydown.enter="select(item.key)" @keydown.space.prevent="select(item.key)"
-    >
-      <text class="kl-week-label" :class="{ 'kl-week-now': index === 0, 'kl-week-white': selected === item.key }">{{ item.label }}</text>
-      <text class="kl-week-number" :class="{ 'kl-week-now': index === 0, 'kl-week-white': selected === item.key }">{{ item.day }}</text>
-    </view>
+    <template v-for="(item, index) in week" :key="item.key">
+      <!-- #ifdef APP -->
+      <view class="kl-week-day" :class="{ 'kl-week-today': index === 0, 'kl-week-active': selected === item.key }" @click="select(item.key)">
+      <!-- #endif -->
+      <!-- #ifndef APP -->
+      <view
+        class="kl-week-day" :class="{ 'kl-week-today': index === 0, 'kl-week-active': selected === item.key }"
+        role="button" tabindex="0" :aria-label="item.key" :aria-pressed="selected === item.key"
+        @click="select(item.key)" @keydown.enter="select(item.key)" @keydown.space.prevent="select(item.key)"
+      >
+      <!-- #endif -->
+        <text class="kl-week-label" :class="{ 'kl-week-now': index === 0, 'kl-week-white': selected === item.key }">{{ item.label }}</text>
+        <text class="kl-week-number" :class="{ 'kl-week-now': index === 0, 'kl-week-white': selected === item.key }">{{ item.day }}</text>
+      <!-- #ifndef APP -->
+      </view>
+      <!-- #endif -->
+      <!-- #ifdef APP -->
+      </view>
+      <!-- #endif -->
+    </template>
   </view>
 </template>
 

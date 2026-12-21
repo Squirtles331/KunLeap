@@ -28,14 +28,26 @@ const percent = computed(() => props.stats.total === 0 ? 0 : Math.round(100 * pr
       <wd-text :text="english ? 'Complete' : '完成率'" size="12px" color="var(--kl-muted)" />
     </wd-circle>
     <view class="kl-legend">
-      <view v-for="item in legend" :key="item.status" class="kl-series"
-        :role="interactive ? 'button' : 'group'" :tabindex="interactive ? 0 : -1"
-        @click="filter(item.status)" @keydown.enter="filter(item.status)" @keydown.space.prevent="filter(item.status)">
-        <view class="kl-dot" :style="{ backgroundColor: item.color }" />
-        <text class="kl-series-label">{{ taskStatusLabel(item.status, english) }}</text>
-        <text class="kl-series-count">{{ stats[item.status] }}</text>
-        <wd-icon v-if="interactive" name="right" :size="13" color="var(--kl-muted)" />
-      </view>
+      <template v-for="item in legend" :key="item.status">
+        <!-- #ifdef APP -->
+        <view class="kl-series" @click="filter(item.status)">
+        <!-- #endif -->
+        <!-- #ifndef APP -->
+        <view class="kl-series"
+          :role="interactive ? 'button' : 'group'" :tabindex="interactive ? 0 : -1"
+          @click="filter(item.status)" @keydown.enter="filter(item.status)" @keydown.space.prevent="filter(item.status)">
+        <!-- #endif -->
+          <view class="kl-dot" :style="{ backgroundColor: item.color }" />
+          <text class="kl-series-label">{{ taskStatusLabel(item.status, english) }}</text>
+          <text class="kl-series-count">{{ stats[item.status] }}</text>
+          <wd-icon v-if="interactive" name="right" :size="13" color="var(--kl-muted)" />
+        <!-- #ifndef APP -->
+        </view>
+        <!-- #endif -->
+        <!-- #ifdef APP -->
+        </view>
+        <!-- #endif -->
+      </template>
     </view>
   </view>
 </template>

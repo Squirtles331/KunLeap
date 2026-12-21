@@ -1,6 +1,7 @@
 // H5 未配置服务时，使用独立的本机事项。登录或请求失败时不会切换到这里。
 import { dateKey, matchesDueDate } from '../types/task-date'
 import { ref } from 'vue'
+import { demoEnglish } from '../locale/demo-language'
 import type { DemoTask, TaskInput, TaskPage, TaskQuery, TaskStats } from '../types/demo-task'
 import { readDemoTask } from '../api/demo-response'
 import { DemoError } from '../network/demo'
@@ -51,7 +52,7 @@ function readLocalTasks(): DemoTask[] {
       localWriteWarning.value = true
     }
   }
-  records = sampleTasks(uni.getLocale() === 'en' && import.meta.env.KUNLEAP_DEMO_LOCALE)
+  records = sampleTasks(demoEnglish.value)
   return records
 }
 

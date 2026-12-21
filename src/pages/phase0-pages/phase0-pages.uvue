@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, onUnmounted, shallowRef } from 'vue'
-import { onHide, onShow } from '@dcloudio/uni-app'
+import { computed, nextTick, shallowRef } from 'vue'
+import { onHide, onResize, onShow } from '@dcloudio/uni-app'
 import DefaultLayout from '../../layouts/default.uvue'
 import { navigate } from '../../config/navigation'
 import { demoEnglish as english } from '../../locale/demo-language'
@@ -34,10 +34,12 @@ const focused = shallowRef(false)
 const visible = shallowRef(true)
 const wide = shallowRef(uni.getWindowInfo().windowWidth >= 840)
 const resize = (): void => { wide.value = uni.getWindowInfo().windowWidth >= 840 }
-onMounted(() => { uni.onWindowResize(resize) })
-onUnmounted(() => { uni.offWindowResize(resize) })
+onResize(resize)
 onHide(() => { visible.value = false })
-onShow(() => { visible.value = true })
+onShow(() => {
+  resize()
+  visible.value = true
+})
 
 let platform = ''
 // #ifdef WEB
@@ -341,26 +343,36 @@ function goBack(): void {
             <text class="route-check__title">{{ group.title }}</text>
             <text class="route-check__count">{{ group.items.length }}</text>
           </view>
-          <view
-            v-for="item in group.items"
-            :key="item.target"
-            class="route-check__entry"
-            role="button"
-            tabindex="0"
-            @keydown.enter="openEntry(item)"
-          >
-            <wd-cell center is-link value-align="left" :border="false" @click="openEntry(item)">
-              <view class="route-check__row">
-                <view class="route-check__icon" :class="{ 'route-check__icon-demo': group.id === 'demos' }">
-                  <wd-icon :name="item.icon" :size="19" :color="group.id === 'demos' ? 'var(--kl-brand)' : 'var(--kl-caption)'" />
+          <template v-for="item in group.items" :key="item.target">
+            <!-- #ifdef APP -->
+            <view class="route-check__entry">
+            <!-- #endif -->
+            <!-- #ifndef APP -->
+            <view
+              class="route-check__entry"
+              role="button"
+              tabindex="0"
+              @keydown.enter="openEntry(item)"
+            >
+            <!-- #endif -->
+              <wd-cell center is-link value-align="left" :border="false" @click="openEntry(item)">
+                <view class="route-check__row">
+                  <view class="route-check__icon" :class="{ 'route-check__icon-demo': group.id === 'demos' }">
+                    <wd-icon :name="item.icon" :size="19" :color="group.id === 'demos' ? 'var(--kl-brand)' : 'var(--kl-caption)'" />
+                  </view>
+                  <view class="route-check__copy">
+                    <text class="route-check__name">{{ item.title }}</text>
+                    <text class="route-check__detail">{{ item.detail }}</text>
+                  </view>
                 </view>
-                <view class="route-check__copy">
-                  <text class="route-check__name">{{ item.title }}</text>
-                  <text class="route-check__detail">{{ item.detail }}</text>
-                </view>
-              </view>
-            </wd-cell>
-          </view>
+              </wd-cell>
+            <!-- #ifndef APP -->
+            </view>
+            <!-- #endif -->
+            <!-- #ifdef APP -->
+            </view>
+            <!-- #endif -->
+          </template>
         </view>
         <view v-if="directory && groups.length === 0" class="route-check__panel route-check__empty">
           <wd-empty :tip="english ? 'No matching demos' : '没有匹配的演示'"

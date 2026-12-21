@@ -77,3 +77,45 @@ test('本地模式筛选到期日，跨午夜点击按新的一天计算，已�
 	await page.locator('.task-due-chip').click()
 	await expect(rows).toHaveCount(5)
 })
+
+test('工作台和事项随窗口缩放切换布局，键盘可操作日历并进入列表', async ({ page }) => {
+	await page.setViewportSize({ width: 360, height: 740 })
+	await page.goto('/')
+	const columns = page.locator('.kl-columns:visible')
+	const header = page.locator('.kl-header:visible')
+	await expect(columns).toHaveClass(/kl-stack/)
+	await expect(header).toHaveClass(/kl-header-tight/)
+	await page.setViewportSize({ width: 1024, height: 820 })
+	await expect(columns).not.toHaveClass(/kl-stack/)
+	await expect(header).not.toHaveClass(/kl-header-tight/)
+	await expect(page.locator('.kl-side:visible')).toBeVisible()
+	const day = page.locator('.kl-week-day:visible').first()
+	await expect(day).toHaveAttribute('role', 'button')
+	await expect(day).toHaveAttribute('tabindex', '0')
+	await day.press('Space')
+	await expect(day).toHaveAttribute('aria-pressed', 'true')
+	await day.press('Enter')
+	await expect(day).toHaveAttribute('aria-pressed', 'false')
+	await page.locator('.kl-more:visible').press('Enter')
+	await expect(page).toHaveURL(/pages\/tasks\/tasks/)
+	const row = page.locator('.task-result-content:visible').first()
+	await expect(row).toBeVisible()
+	await expect(row).not.toHaveClass(/task-result-stacked/)
+	await page.setViewportSize({ width: 360, height: 740 })
+	await expect(row).toHaveClass(/task-result-stacked/)
+	await page.locator('.uni-tabbar__label:visible').first().click()
+	await expect(columns).toHaveClass(/kl-stack/)
+	await expect(header).toHaveClass(/kl-header-tight/)
+})
+
+test.describe('英文浏览器首次打开离线示例', () => {
+	test.use({ locale: 'en-US' })
+
+	test('界面和新生成的本地事项使用同一种语言', async ({ page }) => {
+		await page.goto('/')
+		await expect(page.locator('.kl-more-copy:visible')).toHaveText('View all')
+		await expect(
+			page.locator('.kl-entry:visible').filter({ hasText: 'Plan the next product release' }),
+		).toHaveCount(1)
+	})
+})

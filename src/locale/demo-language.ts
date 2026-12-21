@@ -53,10 +53,12 @@ function applyDemoLanguage(english: boolean): void {
 export function changeDemoLanguage(english: boolean): void {
   if (!demoLocaleEnabled) return
   applyDemoLanguage(english)
+  // #ifdef WEB || MP-WEIXIN
   // H5 的 setLocale 还会写入框架缓存。仅内存模式只更新业务文案和 Wot。
   if (import.meta.env.KUNLEAP_DEMO_PERSISTENCE) {
     uni.setLocale(english ? 'en' : 'zh-Hans')
   }
+  // #endif
 }
 
 export function syncDemoNavigation(route: DemoRoute): void {
@@ -78,12 +80,22 @@ export function restoreDemoLanguage(): void {
     return
   }
   try {
-    const saved: unknown = uni.getStorageSync('kunleap-demo-language')
-    if (saved === 'en-US' || saved === 'zh-CN') uni.setLocale(saved === 'en-US' ? 'en' : 'zh-Hans')
+    const saved = uni.getStorageSync('kunleap-demo-language')
+    if (saved === 'en-US' || saved === 'zh-CN') {
+      changeDemoLanguage(saved === 'en-US')
+      return
+    }
   } catch {
-    // 存储不可用时继续使用当前框架语言。
+    // 存储不可用时继续使用当前应用语言。
   }
-  applyDemoLanguage(uni.getLocale() === 'en')
+  let language = ''
+  // #ifdef APP-ANDROID || APP-IOS
+  language = uni.getAppBaseInfo().appLanguage ?? ''
+  // #endif
+  // #ifdef WEB || MP-WEIXIN
+  language = uni.getLocale()
+  // #endif
+  applyDemoLanguage(language === 'en' || language.startsWith('en-'))
 }
 
 // #endif
