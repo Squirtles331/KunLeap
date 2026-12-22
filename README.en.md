@@ -112,20 +112,20 @@ The generator handles a [documented subset](docs/site/templates.md) of OpenAPI 3
 
 ## Platforms
 
-| Platform | Develop | Build | Verification |
-| --- | --- | --- | --- |
-| Web | `npm run dev:h5` | `npm run build:h5` | Chrome, VDOM |
-| WeChat | `npm run dev:mp-weixin` | `npm run build:mp-weixin` | Build only |
-| Android | `npm run dev:app-android` | `npm run build:app-android` | Vapor resource build only |
-| iOS | `npm run dev:app-ios` | `npm run build:app-ios` | Vapor resource build only |
+| Platform | Develop | Build |
+| --- | --- | --- |
+| Web (H5) | `npm run dev:h5` | `npm run build:h5` |
+| WeChat Mini Program | `npm run dev:mp-weixin` | `npm run build:mp-weixin` |
+| Android | `npm run dev:app-android` | `npm run build:app-android` |
+| iOS | `npm run dev:app-ios` | `npm run build:app-ios` |
 
-Outputs are under `dist/build/<platform>`. See the [platform guide](docs/site/platforms.md) for AppIDs and toolchains. Keep development servers on loopback and review the [security notes](SECURITY.md) before deployment.
+Build outputs go to `dist/build/<platform>`. See the [platform guide](docs/site/platforms.md) for setup instructions. Keep development servers local and review the [security notes](SECURITY.md).
 
 ## Wot UI X examples
 
-[Browse all 103 components](https://squirtles331.github.io/KunLeap/components/all.html) or check [app usage](docs/site/wot-inventory.md), [integration plans](docs/site/wot-plan.md) and [reproductions](docs/site/wot-issues.md). The demo app uses 20 components directly. The [scenario guide](docs/site/wot.md) covers filtering and sorting products, validating a registration form, correcting a pickup code and recovering from an interrupted order request. Each public tag has a separate example outside the app bundle.
+[Browse all 103 components](https://squirtles331.github.io/KunLeap/components/all.html) by use case, explore the source code and see [how the app uses them](docs/site/wot-inventory.md). The examples build separately from the app.
 
-In the full repository, run `npm run qa:setup` and `npm run wot:dev` to explore the [local examples](http://127.0.0.1:5491/). Run `npm run test:wot` to repeat the Chrome checks and `npm run wot:inventory` to update the report. All 103 H5 samples passed under the default configuration. Enabling Web API tree shaking affected five samples. The app and templates keep this option disabled.
+In the full repository, run `npm run qa:setup` and `npm run wot:dev` to explore the [local examples](http://127.0.0.1:5491/). The [Wot UI X guide](docs/site/wot.md) covers filtering and sorting products, validating a registration form, correcting a pickup code and recovering from an interrupted order request.
 
 ## Contributing
 
