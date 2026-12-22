@@ -106,7 +106,7 @@ test('SSE 模拟流切换面板时停止，重新启动后只分发完整事件'
 	await expect(events).toHaveCount(0)
 	await button(page, '启动模拟流').click()
 	await expect(page.getByText('模拟流已结束')).toBeVisible()
-	await expect(events).toHaveText(['message · KunLeap', 'progress · 2/2', 'done · OK'])
+	await expect(events).toHaveText(['message · 鲲鹏', 'progress · 2/2', 'done · OK'])
 	await expect(page.locator('.play-request__row').filter({ hasText: 'info playground 4' })).toHaveCount(1)
 	await button(page, '启动模拟流').click()
 	await button(page, '停止模拟流').click()

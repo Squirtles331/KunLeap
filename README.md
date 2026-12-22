@@ -1,24 +1,24 @@
 <p align="center">
-  <img src="src/static/mark.svg" width="72" alt="KunLeap" />
+  <img src="src/static/mark.svg" width="72" alt="鲲鹏" />
 </p>
 
-<h1 align="center">KunLeap · 鲲跃</h1>
+<h1 align="center">鲲鹏</h1>
 
-<p align="center">面向 uni-app x Vapor 的跨端应用开发模板</p>
+<p align="center">面向 uni-app x Vapor 的跨端应用开发框架</p>
 <p align="center">Vue 3 · TypeScript · Vite · Wot UI X · uni-network</p>
 
 <p align="center">
   <a href="README.en.md">English</a> ·
   <a href="https://squirtles331.github.io/KunLeap/">官方文档</a> ·
   <a href="https://squirtles331.github.io/KunLeap/components/all.html">组件示例</a> ·
-  <a href="docs/site/guide.md">仓库内阅读</a> ·
+  <a href="docs/site/start.md">仓库内阅读</a> ·
   <a href="docs/site/templates.md">模板与代码生成</a> ·
   <a href="docs/site/network.md">接入后端</a> ·
   <a href="CHANGELOG.md">更新日志</a> ·
   <a href="LICENSE">MIT</a>
 </p>
 
-**KunLeap** 把登录、会话恢复、列表筛选和表单提交串成了一个可运行的事项应用。没有后端也能在浏览器里体验完整流程。开始新项目时，一条命令就能生成只含首页的独立工程，保留网络、缓存、导航和开发工具。
+**鲲鹏**把登录、会话恢复、列表筛选和表单提交串成了一个可运行的事项应用。没有后端也能在浏览器里体验完整流程。开始新项目时，一条命令就能生成只含首页的独立工程，保留网络、缓存、导航和开发工具。
 
 ## 界面预览
 
@@ -160,12 +160,11 @@ npm run wot:dev
 
 ## 文档与贡献
 
-- [跟做第一个页面](docs/site/first-page.md) · [常见问题](docs/site/faq.md) · [本地浏览文档](docs/site/guide.md)
-- [环境与启动](docs/site/start.md) · [配置和插件](docs/site/plugins.md) · [页面与布局](docs/site/pages.md)
-- [测试与排障](docs/site/checks.md) · [升级与回退](docs/site/upgrade.md) · [贡献指南](CONTRIBUTING.md)
+- [快速开始](docs/site/start.md) · [第一个页面](docs/site/first-page.md) · [路由与主题](docs/site/pages.md)
+- [配置与构建](docs/site/platforms.md) · [常见问题](docs/site/checks.md) · [测试指南](tests/README.md) · [贡献指南](CONTRIBUTING.md)
 
 在完整仓库中运行 `npm run doctor` 检查环境。首次参与开发请先运行 `npm run qa:setup`，再运行 `npm run check` 检查代码和类型，或用 `npm run docs:dev` 在本地浏览开发手册。
 
 ## 许可证
 
-[MIT](LICENSE) © KunLeap contributors · [第三方声明](THIRD_PARTY_NOTICES.md)
+[MIT 许可证](LICENSE) · [第三方声明](THIRD_PARTY_NOTICES.md)

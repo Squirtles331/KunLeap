@@ -1,22 +1,22 @@
 <p align="center">
-  <img src="src/static/mark.svg" width="72" alt="KunLeap" />
+  <img src="src/static/mark.svg" width="72" alt="鲲鹏" />
 </p>
 
-<h1 align="center">KunLeap</h1>
+<h1 align="center">鲲鹏 (Kunpeng)</h1>
 
-<p align="center">A cross-platform starter for uni-app x Vapor</p>
+<p align="center">A cross-platform development framework for uni-app x Vapor</p>
 <p align="center">Vue 3 · TypeScript · Vite · Wot UI X · uni-network</p>
 
 <p align="center">
   <a href="README.md">简体中文</a> ·
   <a href="https://squirtles331.github.io/KunLeap/">Documentation</a> ·
-  <a href="docs/site/guide.md">Offline guide</a> ·
+  <a href="docs/site/start.md">Offline guide</a> ·
   <a href="docs/site/templates.md">Templates</a> ·
   <a href="docs/site/network.md">Networking</a> ·
   <a href="LICENSE">MIT</a>
 </p>
 
-**KunLeap** includes a working task manager that demonstrates sign-in, session recovery, filtered lists and form submission. Run it locally without a backend, or generate a single-page project with networking, caching, navigation and development tools ready to use.
+**Kunpeng** includes a working task manager that demonstrates sign-in, session recovery, filtered lists and form submission. Run it locally without a backend, or generate a single-page project with networking, caching, navigation and development tools ready to use.
 
 ## Preview
 
@@ -133,4 +133,4 @@ Run `npm run doctor` to check the environment. In the full repository, run `npm 
 
 ## License
 
-[MIT](LICENSE) © KunLeap contributors · [Third-party notices](THIRD_PARTY_NOTICES.md)
+[MIT license](LICENSE) · [Third-party notices](THIRD_PARTY_NOTICES.md)

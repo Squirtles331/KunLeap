@@ -60,7 +60,7 @@ export default {
           '此页使用实验室的 easycom 配置和本地素材，完整环境见[接入指南](../wot.md)。',
           '```vue\n' + renderExample(tag).trimEnd() + '\n```',
           '## 业务引用',
-          usage.join('\n') || '当前只在组件实验室使用。可在[组件对接计划](../wot-plan.md)查看适用场景和接入条件。',
+          usage.join('\n') || '这个组件只在实验室中使用。项目里的组件用法见[业务示例](../wot.md#业务里怎么选)。',
           '[检查全部组件](../wot-inventory.md) · [已知问题与复现](../wot-issues.md)',
         ].join('\n\n')
         pages.push({ params: { tag }, content })

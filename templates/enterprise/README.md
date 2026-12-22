@@ -1,4 +1,4 @@
-# KunLeap Enterprise
+# 鲲鹏 Enterprise
 
 使用 Node 24.23.0 和 npm 11.21.3。执行 `npm ci` 和 `npm run demo`，访问 http://127.0.0.1:5190 。使用 editor / demo-editor 或 reader / demo-reader 登录 TEST 服务，体验事项、角色、文件传输、主题和语言。数据仅保存在本次服务进程中。
 

@@ -69,7 +69,7 @@ test('local SSE sends multiple events over a split Chinese character and reaches
 	assert.ok(Buffer.isBuffer(first))
 	assert.throws(() => new TextDecoder('utf-8', { fatal: true }).decode(first), TypeError)
 	assert.deepEqual(events, [
-		{ event: 'message', data: '你好，KunLeap' },
+		{ event: 'message', data: '你好，鲲鹏' },
 		{ event: 'progress', data: '2/2' },
 		{ event: 'done', data: 'OK' },
 	])
@@ -92,5 +92,5 @@ test('leaving during a partial stream closes the pending response and preserves 
 	assert.equal(await closed, false)
 	const notice = await fetch(base + '/public/notice')
 	assert.equal(notice.status, 200)
-	assert.deepEqual(await notice.json(), { ok: true, result: { text: 'Mock · KunLeap' } })
+	assert.deepEqual(await notice.json(), { ok: true, result: { text: 'Mock · 鲲鹏' } })
 })

@@ -17,7 +17,7 @@ import { localWriteWarning } from '../stores/local-tasks'
 // #endif
 
 // #ifdef WEB
-// 2.5.1 的包入口会让 H5 easycom 预加载未使用的私有组件，暂直接使用同一实现。
+// 和 Vite 的预构建排除项保持一致，确保弹层和页面共享同一个滚动锁。
 import { providePageScrollLock } from '@wot-ui/x/composables/use-page-scroll-lock'
 const pageLock = providePageScrollLock()
 watch(pageLock.locked, (locked, _previous, onCleanup) => {
@@ -50,6 +50,16 @@ const narrowPhone = ref(windowInfo.windowWidth < 380)
 const compact = ref(windowInfo.windowWidth < 760)
 const accountName = computed(() => demoEndpoint && !session.user ? (english.value ? 'Sign in' : '登录') : (english.value ? 'My space' : '我的空间'))
 const statusBar = ref(0)
+// #ifdef MP-WEIXIN
+const windowHeight = ref(windowInfo.windowHeight)
+// #endif
+const providerStyle = computed(() => {
+  // #ifdef MP-WEIXIN
+  // 工作台只滚动正文，给状态栏和微信胶囊保留完整的页头。
+  if (props.section === 'home') return 'height:' + windowHeight.value + 'px;'
+  // #endif
+  return ''
+})
 // #ifdef APP-ANDROID || APP-IOS || MP-WEIXIN
 statusBar.value = windowInfo.statusBarHeight ?? 0
 // #endif
@@ -57,6 +67,9 @@ const resize = (): void => {
   const current = uni.getWindowInfo()
   compact.value = current.windowWidth < 760
   narrowPhone.value = current.windowWidth < 380
+  // #ifdef MP-WEIXIN
+  windowHeight.value = current.windowHeight
+  // #endif
   // #ifdef APP-ANDROID || APP-IOS || MP-WEIXIN
   statusBar.value = current.statusBarHeight ?? 0
   // #endif
@@ -100,8 +113,8 @@ function account(): void {
 
 <template>
   <!-- #ifdef WEB || APP-ANDROID || APP-IOS || MP-WEIXIN -->
-  <view class="kl-layout" :class="{ 'kl-layout-dark': session.theme === 'dark' }" :style="{ paddingTop: section === 'login' ? statusBar + 'px' : '0px' }">
-    <wd-config-provider :theme="session.theme" :theme-vars="themeVars">
+  <view class="kl-layout" :class="{ 'kl-layout-dark': session.theme === 'dark', 'kl-layout-home': section === 'home' }" :style="{ paddingTop: section === 'login' ? statusBar + 'px' : '0px' }">
+    <wd-config-provider :theme="session.theme" :theme-vars="themeVars" :custom-style="providerStyle">
       <view v-if="section !== 'login'" class="kl-header" :class="{ 'kl-header-tight': narrowPhone }" :style="{ paddingTop: statusBar + 'px' }">
         <view class="kl-header-inner" :class="{ 'kl-header-small': compact }">
           <!-- #ifdef APP -->
@@ -155,7 +168,7 @@ function account(): void {
           </view>
         </view>
       </view>
-      <view class="kl-content" :class="{ 'kl-narrow': compact, 'kl-content-login': section === 'login' }">
+      <view class="kl-content" :class="{ 'kl-narrow': compact, 'kl-content-login': section === 'login', 'kl-content-home': section === 'home' }">
         <text v-if="!demoEndpoint && localWriteWarning" class="kl-warning">{{ english ? 'Storage unavailable. Changes last for this visit only.' : '本地存储不可用，改动仅在本次访问期间保留。' }}</text>
         <slot />
       </view>
@@ -249,5 +262,7 @@ function account(): void {
 /* #endif */
 /* #ifdef MP-WEIXIN */
 .kl-header-inner { padding-right: 90px; box-sizing: border-box; }
+.kl-layout-home { padding-bottom: 0; }
+.kl-content-home { display: flex; flex-direction: column; flex: 1; min-height: 0; padding: 0; }
 /* #endif */
 </style>

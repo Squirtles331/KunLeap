@@ -18,7 +18,6 @@ export const projectFiles = [
 	'LICENSE',
 	'THIRD_PARTY_NOTICES.md',
 	'licenses/wot-ui-x/LICENSE',
-	'scripts/apply-wot-fix.ts',
 	'.editorconfig',
 	'.gitignore',
 	'.npmrc',
@@ -146,7 +145,6 @@ const recipes = [
 ]
 
 export const projectScripts = {
-	postinstall: pkg.scripts.postinstall,
 	dev: pkg.scripts['dev:h5'],
 	...Object.fromEntries(
 		Object.entries(pkg.scripts).filter(

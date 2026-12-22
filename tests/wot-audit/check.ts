@@ -5,7 +5,7 @@ import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeF
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import ts from 'typescript'
-import { fixes } from '../../scripts/apply-wot-fix.ts'
+import { fixes } from './pr-247.ts'
 
 const root = fileURLToPath(new URL('../../', import.meta.url))
 const cache = join(root, '.cache/wot-audit')
@@ -26,9 +26,9 @@ assert.deepEqual(
 	components.filter(file => /^components\/(wd-[^/]+)\/\1\.vue$/.test(file)),
 )
 assert.equal(entries.length, 103)
-assert.equal(components.length, 119)
-assert.equal(files.length, 632)
-assert.equal(JSON.parse(readFileSync(join(original, 'package.json'), 'utf8')).version, '2.5.1')
+assert.equal(components.length, 120)
+assert.equal(files.length, 634)
+assert.equal(JSON.parse(readFileSync(join(original, 'package.json'), 'utf8')).version, '2.6.0')
 const probes = process.argv.slice(2)
 const entryFor = (name: string) => 'components/' + name + '/' + name + '.vue'
 for (const name of probes) assert(entries.includes(entryFor(name)), 'Unknown Wot component: ' + name)
@@ -75,7 +75,7 @@ function prepare(stage: 'before' | 'after'): void {
 	for (const fix of fixes) {
 		const path = join(copy, fix.file)
 		const source = readFileSync(path, 'utf8')
-		if (hash(source) === fix[stage]) continue
+		// 隔离副本必须从已合入 PR #247 的官方源码开始，再按顺序回退和恢复。
 		assert.equal(hash(source), stage === 'before' ? fix.after : fix.before, fix.file)
 		const result =
 			stage === 'before' ? source.replace(fix.to, fix.from) : source.replace(fix.from, fix.to)
@@ -155,10 +155,16 @@ function check(
 }
 
 process.stdout.write('Node ' + process.version + ' · ' + run + '\n')
+process.stdout.write('Wot UI X 2.6.0 · before 为隔离副本临时回退 PR #247，after 为官方发布内容\n')
 prepare('before')
 const before = check('before', files)
 prepare('after')
 const after = check('after', files)
+assert.deepEqual(
+	before.filter(d => fixes.some(fix => fix.file === d.path)).map(d => d.path).sort(),
+	fixes.map(fix => fix.file).sort(),
+	'Expected exactly one diagnostic per reverted PR #247 file',
+)
 const unchanged = before.filter(d => !fixes.some(fix => fix.file === d.path))
 assert.deepEqual(after, unchanged, 'PR #247 changed diagnostics beyond the three expected files')
 

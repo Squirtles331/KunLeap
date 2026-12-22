@@ -5,7 +5,7 @@ import { createEventReader, sampleChunks } from '../../src/pages/phase0-pages/ss
 test('SSE demo keeps event boundaries when fields, data and CRLF are split', () => {
   const read = createEventReader()
   const expected = [
-    { event: 'message', data: 'KunLeap' },
+    { event: 'message', data: '鲲鹏' },
     { event: 'progress', data: '2/2' },
     { event: 'done', data: 'OK' },
   ]

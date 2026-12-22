@@ -2,7 +2,7 @@
 import { getAppVersion } from '../../config/app'
 
 const version = getAppVersion()
-let name = 'KunLeap'
+let name = '鲲鹏'
 // #ifdef WEB
 name = import.meta.env.KUNLEAP_APP_NAME
 // #endif

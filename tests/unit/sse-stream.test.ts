@@ -6,10 +6,10 @@ const encoder = new TextEncoder()
 
 test('the HTTP decoder keeps UTF-8, CRLF and multiple event boundaries across every byte split', () => {
 	const bytes = encoder.encode(
-		'\uFEFF: ready\r\ndata: 你好，KunLeap\r\n\r\nevent: progress\ndata: 2/2\n\nevent: done\ndata: OK\n\n',
+		'\uFEFF: ready\r\ndata: 你好，鲲鹏\r\n\r\nevent: progress\ndata: 2/2\n\nevent: done\ndata: OK\n\n',
 	)
 	const expected = [
-		{ event: 'message', data: '你好，KunLeap' },
+		{ event: 'message', data: '你好，鲲鹏' },
 		{ event: 'progress', data: '2/2' },
 		{ event: 'done', data: 'OK' },
 	]

@@ -18,7 +18,8 @@ const fixtures = 'node_modules/@wot-ui/x/'
 const version = JSON.parse(readFileSync(join(root, fixtures, 'package.json'), 'utf8')).version
 const types = readFileSync(join(root, fixtures, 'global.d.ts'), 'utf8')
 const tags = [...types.matchAll(/components\/(wd-[\w-]+)\/\1\.vue/g)].map(match => String(match[1])).sort()
-if (version !== '2.5.1' || JSON.stringify(tags) !== JSON.stringify(Object.keys(examples).sort())) {
+const pinned = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).dependencies['@wot-ui/x']
+if (version !== pinned || JSON.stringify(tags) !== JSON.stringify(Object.keys(examples).sort())) {
 	throw new Error('Review the Wot UI X version and examples against global.d.ts')
 }
 mkdirSync(join(root, '.cache'), { recursive: true })

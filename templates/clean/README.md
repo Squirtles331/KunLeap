@@ -1,4 +1,4 @@
-# KunLeap 纯净工程
+# 鲲鹏纯净工程
 
 建议使用 Node 24.23.0 和 npm 11.21.3。运行 `npm ci` 后用 `npm run dev:h5` 启动，终端会给出访问地址。运行 `npm run build:h5` 生成 H5 产物。H5 采用 VDOM 兼容模式，微信、Android、iOS 和原生 Vapor 需分别编译验证。
 

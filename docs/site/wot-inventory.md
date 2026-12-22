@@ -2,7 +2,7 @@
 
 <!-- 由 scripts/wot-inventory.ts 生成，请勿手工维护统计数据。 -->
 
-本项目使用 `@wot-ui/x@2.5.1`。点击组件标签查看[官方文档](https://wot-ui.cn/x/guide/quick-use.html)。103 个标签对应 84 篇组件文档，组合组件共用同一篇。接入前可先查看[已知问题与处理方式](./wot-issues.md)。
+本项目使用 `@wot-ui/x@2.6.0`。点击组件标签查看[官方文档](https://wot-ui.cn/x/guide/quick-use.html)。103 个标签对应 84 篇组件文档，组合组件共用同一篇。接入前可先查看[已知问题与处理方式](./wot-issues.md)。
 
 ## 接入概况
 
@@ -244,13 +244,13 @@
 
 ### wd-avatar
 
-- `src/layouts/default.uvue`　115
+- `src/layouts/default.uvue`　159
 - `src/pages/demo-session/demo-session.uvue`　113
 - `src/pages/profile/profile.uvue`　109
 
 ### wd-button
 
-- `src/components/WorkspaceOverview.uvue`　236、242、266、274、306、344
+- `src/components/WorkspaceOverview.uvue`　242、248、292、300、352、430
 - `src/pages/about/about.uvue`　60
 - `src/pages/demo-session/components/DemoFilePanel.uvue`　185、205、213、221、223
 - `src/pages/demo-session/demo-session.uvue`　127、137、141
@@ -260,11 +260,11 @@
 - `src/pages/phase0-pages/components/PlaygroundNotice.uvue`　61、62
 - `src/pages/phase0-pages/components/PlaygroundRequests.uvue`　238、250、262、270、279、288、289、307、308、309、323、324、335、336、337
 - `src/pages/phase0-pages/components/PlaygroundStorage.uvue`　62、65、66
-- `src/pages/phase0-pages/phase0-pages.uvue`　278、286、299、313、371、381
-- `src/pages/profile/components/ProfilePreferences.uvue`　99
-- `src/pages/profile/profile.uvue`　130、169、187、190
-- `src/pages/tasks/TaskFilters.uvue`　200、203、212、222、234、248、259、271、281
-- `src/pages/tasks/TaskResults.uvue`　109、118、125、131
+- `src/pages/phase0-pages/phase0-pages.uvue`　280、288、301、315、383、393
+- `src/pages/profile/components/ProfilePreferences.uvue`　109
+- `src/pages/profile/profile.uvue`　130、179、197、200
+- `src/pages/tasks/TaskFilters.uvue`　205、208、217、227、244、263、274、296、311
+- `src/pages/tasks/TaskResults.uvue`　119、128、135、141
 - `src/pages/tasks/tasks.uvue`　183、206
 - `src/subpackages/task/components/TaskEditor.uvue`　180、198、199、200、206、208
 - `src/subpackages/task/detail.uvue`　129、141、149
@@ -274,10 +274,10 @@
 
 - `src/pages/about/about.uvue`　39、40、42、43、44、45、49、50、51、52、53、54
 - `src/pages/phase0-pages/components/PlaygroundDevice.uvue`　151、152
-- `src/pages/phase0-pages/phase0-pages.uvue`　352
-- `src/pages/profile/components/ProfilePreferences.uvue`　31、61、84、108、117
-- `src/pages/profile/profile.uvue`　140
-- `src/pages/tasks/TaskResults.uvue`　57
+- `src/pages/phase0-pages/phase0-pages.uvue`　358
+- `src/pages/profile/components/ProfilePreferences.uvue`　36、71、94、123、142
+- `src/pages/profile/profile.uvue`　145
+- `src/pages/tasks/TaskResults.uvue`　61
 
 ### wd-cell-group
 
@@ -285,7 +285,7 @@
 
 ### wd-checkbox
 
-- `src/components/WorkspaceOverview.uvue`　287
+- `src/components/WorkspaceOverview.uvue`　318
 
 ### wd-circle
 
@@ -293,43 +293,43 @@
 
 ### wd-config-provider
 
-- `src/layouts/default.uvue`　98
+- `src/layouts/default.uvue`　117
 
 ### wd-datetime-picker
 
-- `src/pages/tasks/TaskFilters.uvue`　262
+- `src/pages/tasks/TaskFilters.uvue`　277
 - `src/subpackages/task/components/TaskEditor.uvue`　183
 
 ### wd-empty
 
-- `src/components/WorkspaceOverview.uvue`　263、271
+- `src/components/WorkspaceOverview.uvue`　289、297
 - `src/pages/phase0-pages/components/PlaygroundRequests.uvue`　267、274、283、291、298
-- `src/pages/phase0-pages/phase0-pages.uvue`　366
-- `src/pages/tasks/TaskResults.uvue`　104、113、122
+- `src/pages/phase0-pages/phase0-pages.uvue`　378
+- `src/pages/tasks/TaskResults.uvue`　114、123、132
 - `src/pages/tasks/tasks.uvue`　203
 - `src/subpackages/task/detail.uvue`　138
 - `src/subpackages/task/form.uvue`　224、231、240
 
 ### wd-icon
 
-- `src/components/DashboardSummary.uvue`　37
+- `src/components/DashboardSummary.uvue`　43
 - `src/components/DevRouteExplorer.uvue`　116、124、141
-- `src/components/WorkspaceOverview.uvue`　230、252、260、294、303、314、324、328、332
-- `src/layouts/default.uvue`　102、111、117
+- `src/components/WorkspaceOverview.uvue`　236、263、281、335、344、365、385、399、413
+- `src/layouts/default.uvue`　126、145、161
 - `src/pages/about/about.uvue`　33、46
 - `src/pages/demo-session/components/DemoFilePanel.uvue`　176、208
 - `src/pages/login/components/DemoLoginForm.uvue`　159、166
 - `src/pages/login/login.uvue`　90
-- `src/pages/phase0-pages/phase0-pages.uvue`　249、253、257、355
-- `src/pages/profile/components/ProfilePreferences.uvue`　41、72、95、111、120
-- `src/pages/profile/profile.uvue`　126、151
-- `src/pages/tasks/TaskFilters.uvue`　269
-- `src/pages/tasks/TaskResults.uvue`　67、68、69、90
+- `src/pages/phase0-pages/phase0-pages.uvue`　251、255、259、361
+- `src/pages/profile/components/ProfilePreferences.uvue`　46、82、105、126、145
+- `src/pages/profile/profile.uvue`　126、156
+- `src/pages/tasks/TaskFilters.uvue`　289
+- `src/pages/tasks/TaskResults.uvue`　71、72、73、94
 - `src/subpackages/task/components/TaskDetails.uvue`　26、41、48、55
 
 ### wd-img
 
-- `src/components/WorkspaceOverview.uvue`　225
+- `src/components/WorkspaceOverview.uvue`　231
 - `src/pages/login/login.uvue`　85
 - `src/pages/profile/profile.uvue`　104
 
@@ -337,18 +337,18 @@
 
 - `src/components/DevRouteExplorer.uvue`　128
 - `src/pages/login/components/DemoLoginForm.uvue`　131、145
-- `src/pages/phase0-pages/phase0-pages.uvue`　264
-- `src/pages/tasks/TaskFilters.uvue`　187
+- `src/pages/phase0-pages/phase0-pages.uvue`　266
+- `src/pages/tasks/TaskFilters.uvue`　192
 - `src/subpackages/task/components/TaskEditor.uvue`　130、187
 
 ### wd-loading
 
-- `src/components/WorkspaceOverview.uvue`　270、286
+- `src/components/WorkspaceOverview.uvue`　296、317
 - `src/pages/demo-session/demo-session.uvue`　142
 - `src/pages/login/login.uvue`　99
 - `src/pages/phase0-pages/components/PlaygroundRequests.uvue`　265
 - `src/pages/profile/profile.uvue`　99
-- `src/pages/tasks/TaskResults.uvue`　101、103
+- `src/pages/tasks/TaskResults.uvue`　111、113
 - `src/pages/tasks/tasks.uvue`　210
 - `src/subpackages/task/detail.uvue`　137
 - `src/subpackages/task/form.uvue`　223
@@ -356,7 +356,7 @@
 ### wd-popup
 
 - `src/components/DevRouteExplorer.uvue`　119
-- `src/pages/profile/profile.uvue`　181
+- `src/pages/profile/profile.uvue`　191
 
 ### wd-radio
 
@@ -368,18 +368,18 @@
 
 ### wd-switch
 
-- `src/pages/profile/components/ProfilePreferences.uvue`　47、78
+- `src/pages/profile/components/ProfilePreferences.uvue`　52、88
 
 ### wd-tag
 
-- `src/components/WorkspaceOverview.uvue`　299
+- `src/components/WorkspaceOverview.uvue`　340
 
 ### wd-text
 
 - `src/components/DashboardSummary.uvue`　27、28
 - `src/pages/phase0-pages/components/PlaygroundRequests.uvue`　277、294
-- `src/pages/phase0-pages/phase0-pages.uvue`　369
-- `src/pages/tasks/TaskResults.uvue`　107、116
+- `src/pages/phase0-pages/phase0-pages.uvue`　381
+- `src/pages/tasks/TaskResults.uvue`　117、126
 - `src/subpackages/task/form.uvue`　234
 
 ### wd-textarea

@@ -19,8 +19,9 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import test from 'node:test'
 import type { TestContext } from 'node:test'
-import { fixes } from '../../scripts/apply-wot-fix.ts'
+import { fixes } from '../wot-audit/pr-247.ts'
 
+const installed = new URL('../../node_modules/@wot-ui/x/', import.meta.url)
 // 独立核对 npm 2.5.1 原始内容及维护者 PR #247 中的 Git blob ID。
 const original = [
 	'747e1b83c99572522e4c91ddcb9ec660d4d13183',
@@ -33,7 +34,7 @@ const upstream = [
 	'225001d0d93a8d18449fe86bacfda78b81e44ee6',
 ]
 
-function blob(path: string): string {
+function blob(path: string | URL): string {
 	const data = readFileSync(path)
 	return createHash('sha1')
 		.update('blob ' + data.length + '\0')
@@ -48,30 +49,43 @@ function project(context: TestContext) {
 		assert.ok(root.startsWith(prefix))
 		rmSync(root, { recursive: true })
 	})
-	const script = join(root, 'scripts/apply-wot-fix.ts')
+	const script = join(root, 'scripts/pr-247.ts')
 	mkdirSync(dirname(script))
-	copyFileSync(new URL('../../scripts/apply-wot-fix.ts', import.meta.url), script)
+	copyFileSync(new URL('../wot-audit/pr-247.ts', import.meta.url), script)
 	const manifest = join(root, 'package.json')
 	writeFileSync(manifest, JSON.stringify({ type: 'module', dependencies: { '@wot-ui/x': '2.5.1' } }))
 	const directory = join(root, 'node_modules/@wot-ui/x')
-	const installed = new URL('../../node_modules/@wot-ui/x/', import.meta.url)
 	for (const fix of fixes) {
 		const target = join(directory, fix.file)
 		mkdirSync(dirname(target), { recursive: true })
-		// npm ci 执行 postinstall 后，实物通常已是修正版本。只在临时工程还原发布包。
+		// 仅在临时工程中还原 2.5.1 的三份原始文件，保留项目安装的 2.6.0。
 		const data = readFileSync(new URL(fix.file, installed), 'utf8')
 		writeFileSync(target, data.replace(fix.to, fix.from))
 	}
 	const hashes = () => fixes.map(fix => blob(join(directory, fix.file)))
 	assert.deepEqual(hashes(), original)
 	const pkg = join(directory, 'package.json')
-	copyFileSync(new URL('package.json', installed), pkg)
+	writeFileSync(pkg, JSON.stringify({ name: '@wot-ui/x', version: '2.5.1' }))
 	const run = (...args: string[]) =>
 		spawnSync(process.execPath, [...args, script], { cwd: root, encoding: 'utf8', windowsHide: true })
 	return { root, directory, manifest, pkg, run, hashes, script }
 }
 
-test('postinstall reproduces the three upstream blobs offline and leaves verified files untouched on rerun', context => {
+test('Wot UI X 2.6.0 ships all three upstream fixes without a project postinstall', () => {
+	const root: { dependencies: { '@wot-ui/x': string }; scripts: { postinstall?: string } } = JSON.parse(
+		readFileSync(new URL('../../package.json', import.meta.url), 'utf8'),
+	)
+	const pkg: { name: string; version: string } = JSON.parse(
+		readFileSync(new URL('package.json', installed), 'utf8'),
+	)
+	assert.equal(root.scripts.postinstall, undefined)
+	assert.equal(root.dependencies['@wot-ui/x'], '2.6.0')
+	assert.equal(pkg.name, '@wot-ui/x')
+	assert.equal(pkg.version, root.dependencies['@wot-ui/x'])
+	assert.deepEqual(fixes.map(fix => blob(new URL(fix.file, installed))), upstream)
+})
+
+test('isolated 2.5.1 replay reproduces the upstream blobs and leaves verified files untouched on rerun', context => {
 	const { directory, run, hashes } = project(context)
 	const extra = join(directory, 'extra.ts')
 	writeFileSync(extra, 'user file')
@@ -114,6 +128,7 @@ test('only the pinned and installed @wot-ui/x@2.5.1 may be patched', context => 
 	const initial = readFileSync(pkg)
 	for (const metadata of [
 		{ name: '@wot-ui/x', version: '2.5.2' },
+		{ name: '@wot-ui/x', version: '2.6.0' },
 		{ name: 'other', version: '2.5.1' },
 	]) {
 		writeFileSync(pkg, JSON.stringify(metadata))
@@ -123,6 +138,12 @@ test('only the pinned and installed @wot-ui/x@2.5.1 may be patched', context => 
 	writeFileSync(pkg, initial)
 	writeFileSync(manifest, JSON.stringify({ type: 'module', dependencies: { '@wot-ui/x': '^2.5.1' } }))
 	assert.equal(run().status, 1)
+	assert.deepEqual(hashes(), original)
+	writeFileSync(manifest, JSON.stringify({ type: 'module', dependencies: { '@wot-ui/x': '2.6.0' } }))
+	copyFileSync(new URL('package.json', installed), pkg)
+	const rejected = run()
+	assert.equal(rejected.status, 1)
+	assert.match(rejected.stderr, /restricted to @wot-ui\/x@2\.5\.1/)
 	assert.deepEqual(hashes(), original)
 })
 

@@ -1,4 +1,4 @@
-# KunLeap Basic
+# 鲲鹏 Basic
 
 使用 Node 24.23.0 和 npm 11.21.3。在此目录执行 `npm ci`、`npm run dev:h5`，访问终端中的本机地址。使用 `npm run build:h5` 生成 dist/build/h5。
 

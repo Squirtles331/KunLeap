@@ -251,7 +251,7 @@ export const examples: Record<string, Example> = {
 	),
 	'wd-portal-host': sample(portal, '.wd-portal-host .lab-layer', '已挂载到页面宿主'),
 	'wd-progress': sample('<wd-progress :percentage="65" :duration="200" />', '.wd-progress', '65'),
-	'wd-qr-code': sample('<wd-qr-code text="KunLeap offline" :size="180" />', '.wd-qr-code canvas'),
+	'wd-qr-code': sample('<wd-qr-code text="Kunpeng offline" :size="180" />', '.wd-qr-code canvas'),
 	'wd-radio': choice(radio, "'train'", '.wd-radio:has-text("巴士")', 'bus'),
 	'wd-radio-group': choice(radio, "'train'", '.wd-radio:has-text("巴士")', 'bus'),
 	'wd-rate': field('<wd-rate v-model="value" :num="5" />', '4'),

@@ -1,8 +1,17 @@
-# 选择起点和生成代码
+# 模板与代码生成
 
-## 创建一个项目
+## 选择模板
 
-在完整仓库根目录执行。第一条命令以 JSON 列出目标目录、模板、文件清单和后续命令。确认后去掉 `--dry-run` 创建项目。
+| `--template` | 起点 | 服务地址留空时执行 `npm run dev` |
+| --- | --- | --- |
+| `clean` | 初始化首页、Wot、网络、缓存、诊断和导航，裁剪演示依赖 | 启动 H5 |
+| `basic` | 首页、关于、全局业务组件 | 启动 H5 |
+| `standard` | 工作台、个人中心、登录、事项与框架演示 | 启动 H5 和本机 HTTP Mock |
+| `enterprise` | 增加会话守卫、文件传输和分环境配置示例 | 启动 H5 和本机 HTTP Mock |
+
+## 创建项目
+
+在[完整仓库](./start.md)根目录执行。先用 `--dry-run` 查看文件清单，确认后再执行第二条命令。
 
 ```sh
 npm run create -- ../notes-demo --template standard --name "星程笔记" --dry-run
@@ -12,20 +21,10 @@ npm ci --strict-peer-deps
 npm run dev
 ```
 
-也可以直接运行 `node scripts/create-project.ts ../notes-demo --name "星程笔记"`。省略 `--template` 时使用 `standard`。父目录须已存在且不含符号链接，目标目录必须尚未创建，空目录也不会复用。命令保留源工程，不迁移已有业务。
-
-`--name` 设置应用显示名称，允许以文字或数字开头的 1 至 64 个字符，可含空格、点、括号、短横线和下划线。命令同步设置新工程的 `manifest.config.ts`、`src/pages.json` 默认导航标题和 `.env*.example` 中的公开名称。npm 包名保持原值，AppID 通过[进程环境变量](./platforms.md)设置。开发时可用 `KUNLEAP_APP_NAME` 覆盖界面名称。
-
-| `--template` | 起点 | 服务地址留空时执行 `npm run dev` |
-| --- | --- | --- |
-| `clean` | 初始化首页、Wot、网络、缓存、诊断和导航，裁剪演示依赖 | 启动 H5 |
-| `basic` | 首页、关于、全局业务组件 | 启动 H5 |
-| `standard` | 工作台、个人中心、登录、事项与框架演示 | 启动 H5 和本机 HTTP Mock |
-| `enterprise` | 增加会话守卫、文件传输和分环境配置示例 | 启动 H5 和本机 HTTP Mock |
-
-四种模板均带页面与接口生成脚本、环境检查、路由检查及[工作区代码片段](./pages.md)。Clean 由 npm 在目标目录离线裁剪锁，失败时检查 npm 版本和源锁，换用新目录重试。其余三种沿用根依赖锁。
-
-如需比较模板，在完整仓库运行 `npm run templates -- ../examples`，一次生成 Basic、Standard 和 Enterprise 三个子目录。可用 `SHA256SUMS` 比对两次导出的内容。原有的 `npm run clean:demo -- --dry-run` 会列出纯净工程的文件与依赖，`npm run clean:demo -- ../my-app` 单独导出纯净工程。
+- 省略 `--template` 会创建 Standard。目标目录必须尚未创建，父目录须存在且不能包含符号链接。
+- `--name` 会设置 `manifest.config.ts` 里的应用名、`src/pages.json` 的默认导航标题和环境文件示例中的公开名称。名称为 1 至 64 个字符，首字符用文字或数字。
+- 开发时可以用 `KUNLEAP_APP_NAME` 覆盖界面名称。应用标识另见[平台配置](./platforms.md)。
+- 四种模板都支持页面和接口生成。Clean 会在目标目录离线裁剪依赖锁，其余三种沿用根依赖锁。
 
 ## 增量生成
 
@@ -46,15 +45,7 @@ npm run generate -- api notes
 
 ### 将页面放进分包
 
-`page`、`list`、`detail` 和 `form` 支持 `--subpackage` 和 `--title`。分包参数只填短名，标题使用非空单行文本，省略时取页面名。
-
-```sh
-npm run generate -- list inbox --subpackage notes --title "收件箱" --dry-run
-npm run generate -- list inbox --subpackage notes --title "收件箱"
-npm run routes -- --check
-```
-
-预览中的文件是 `src/subpackages/notes/inbox.uvue`，路由是 `/subpackages/notes/inbox`。正式生成时复用或创建 `subpackages/notes` 分包，在包内登记相对路径 `inbox` 和导航标题「收件箱」。检查文件差异后运行类型检查与目标平台编译。
+`page`、`list`、`detail` 和 `form` 支持 `--subpackage` 和 `--title`。分包参数只填短名，标题省略时使用页面名。完整命令与跳转代码见[注册一个分包页面](./pages.md#注册一个分包页面)。
 
 ## OpenAPI 与 Swagger
 

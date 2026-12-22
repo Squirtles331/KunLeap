@@ -2,7 +2,7 @@
 
 用一个独立的 Clean 工程练习页面生成、Wot 输入控件及路由跳转。只需要浏览器和本机 Node 环境。完成后会得到一个可以录入条目并拒绝重复项的列表页。
 
-## 1. 创建项目
+## 创建项目
 
 在已经执行过 `npm ci` 的完整仓库根目录运行。请使用尚不存在的目标目录。
 
@@ -14,7 +14,7 @@ npm ci
 
 生成后有独立的 `package.json` 与锁文件。后面的页面命令都在 `my-app` 内执行。
 
-## 2. 预览并登记路由
+## 预览并登记路由
 
 ```sh
 npm run generate -- list notes --title "我的笔记" --dry-run
@@ -30,7 +30,7 @@ npm run dev
 
 路由检查应包含首页和笔记页。再次生成同名页面会被拒绝，以免覆盖你已经编辑的内容。
 
-## 3. 操作列表
+## 操作列表
 
 在终端给出的本机地址后加上 `/#/pages/notes/notes`。如果地址已带结尾斜杠，只需拼接 `#/pages/notes/notes`。
 
@@ -40,7 +40,7 @@ npm run dev
 
 打开生成的 `notes.uvue`。输入、按钮和列表项分别由 `wd-input`、`wd-button`、`wd-cell` 提供。用 `ref` 保存输入值和数组，提交前去除首尾空格并检查重复项。要保存记录请继续阅读[网络与存储](./network.md)。
 
-## 4. 从首页跳转
+## 从首页跳转
 
 在 `src/pages/index/index.uvue` 现有的脚本块中补充以下导入与函数。
 
@@ -58,14 +58,6 @@ function openNotes(): void {
 <wd-button text="打开我的笔记" block @click="openNotes" />
 ```
 
-保存后回到首页验证跳转，然后执行 `npm run typecheck` 和 `npm run build:h5`。导航读取 `src/pages.json`，不要重复注册。要改用分包请参考[分包页面生成](./templates.md#将页面放进分包)。
+保存后回到首页验证跳转，然后执行 `npm run typecheck` 和 `npm run build:h5`。导航读取 `src/pages.json`，无需重复注册。要改用分包请参考[分包页面生成](./pages.md#注册一个分包页面)。
 
-## 5. 用真实接口替换内存数组
-
-请在**完整仓库**内试用随附的 JSON 样本。Clean 工程没有复制演示服务或测试夹具。
-
-```sh
-npm run api:generate -- tests/fixtures/openapi.json note-service
-```
-
-生成的 `src/api/note-service.ts` 导出 `getNote` 和 `saveNote`。生成器负责构造参数、发出请求并校验响应。请按[独立服务](./network.md#独立服务)传入客户端实例。示例 JSON 只描述接口，不会自动启动一台笔记服务器。
+下一步可以用[笔记接口样本](./templates.md#openapi-与-swagger)生成 `getNote` 和 `saveNote`，再[接入自己的服务](./network.md#独立服务)。

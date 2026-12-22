@@ -38,8 +38,8 @@ export function createEventReader(): (chunk: string) => DemoEvent[] {
 
 export const sampleChunks: string[] = [
   ': ready\r\nda',
-  'ta: Kun',
-  'Leap\r\n\r',
+  'ta: 鲲',
+  '鹏\r\n\r',
   '\nevent: progress\ndata: 2/2\n\n',
   'event: done\ndata: OK\n\n',
 ]

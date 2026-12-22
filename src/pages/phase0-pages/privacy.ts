@@ -1,15 +1,15 @@
 // 替换设备检测说明时同步更新版本号。此记录仅用于展示，不能触发检测或授权其他操作。
-export const deviceNoticeVersion = '1.0'
+export const deviceNoticeVersion = '1.1'
 const noticeKey = 'kunleap:playground:device-notice'
 
 export function deviceNoticeText(english: boolean, persistent: boolean): string {
   if (english) {
-    const purpose = 'KunLeap uses this optional check to help you test the display on your device. Results stay in this panel until you clear them or switch tabs. Skipping the check leaves other features available.'
+    const purpose = 'Kunpeng uses this optional check to help you test the display on your device. Results stay in this panel until you clear them or switch tabs. Skipping the check leaves other features available.'
     return purpose + (persistent
       ? ' Only the notice version is saved on this device. A new version needs your confirmation. Withdrawing clears the record and results.'
       : ' Confirmation lasts only in this panel. Withdrawing clears the results.')
   }
-  const purpose = 'KunLeap 的设备检测示例用于检查当前设备的显示环境。结果仅在本面板展示，可手动清除，切换页签后也会清空。跳过检测不影响其他功能。'
+  const purpose = '鲲鹏的设备检测示例用于检查当前设备的显示环境。结果仅在本面板展示，可手动清除，切换页签后也会清空。跳过检测不影响其他功能。'
   return purpose + (persistent
     ? '本机仅保存你确认的说明版本号，版本更新后需重新确认。撤回同意会清除记录和检测结果。'
     : '本次确认仅在当前面板有效，撤回同意会清除检测结果。')

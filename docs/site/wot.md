@@ -1,6 +1,6 @@
 # 接入 Wot UI X
 
-在 KunLeap 页面里直接写 `wd-` 标签。应用和四种模板共用一套 Wot UI X 版本、组件解析规则和主题来源。要找现成代码，可以从文档站侧栏的「全部组件示例」进入，或查看[组件清单](./wot-inventory.md)中的业务文件和行号。
+鲲鹏已配置 Wot UI X，在页面里直接写 `wd-` 标签。应用和四种模板共用一套 Wot UI X 版本、组件解析规则和主题来源。要找现成代码，可以从文档站侧栏的「全部组件示例」进入，或查看[组件清单](./wot-inventory.md)中的业务文件和行号。
 
 ## 先运行一个例子
 
@@ -43,20 +43,17 @@ function add(): void {
 - **[自助取件](http://127.0.0.1:5491/#/pages/wd-keyboard/wd-keyboard)**　在触屏或浏览器移动设备模拟中输入 `246819`，退格后改成 `246810`，应看到 8 号柜。这个演示码只用于取件流程，应用登录仍需手动输入账号和密码。桌面鼠标的局限见[输入方式对照](./wot-issues.md#数字键盘用鼠标点击时没有输入)。
 - **[订单断线恢复](http://127.0.0.1:5491/#/pages/wd-loadmore/wd-loadmore)**　重试时已有的冰美式仍在列表中，恢复后追加柠檬茶，并提示订单已经全部加载。
 
-可查看[四个场景的源码](https://github.com/Squirtles331/KunLeap/blob/master/tests/wot-lab/scenarios.ts)和[逐项验收条件](./wot-plan.md#按场景验收)。
+可查看[四个场景的源码](https://github.com/Squirtles331/KunLeap/blob/master/tests/wot-lab/scenarios.ts)。
 
 ## easycom 如何解析标签
 
-`src/pages.json` 已有下面的配置。普通组件按目录名匹配，键盘、表格、富文本内部用到的子组件需要更具体的路径。这三条规则要放在通配符前面。升级依赖时检查这些内部文件是否移动。
+`src/pages.json` 使用一条规则匹配公开的 `wd-` 组件。Wot UI X 2.6.0 自行导入键盘、表格和富文本的内部组件，无需单独配置这些路径。
 
 ```json
 {
   "easycom": {
     "autoscan": true,
     "custom": {
-      "^wd-key$": "@wot-ui/x/components/wd-keyboard/key/wd-key.vue",
-      "^wd-table-header$": "@wot-ui/x/components/wd-table/header.vue",
-      "^wd-rich-text-(node|run|media|table)$": "@wot-ui/x/components/wd-rich-text/render/wd-rich-text-$1.vue",
       "^wd-(.*)": "@wot-ui/x/components/wd-$1/wd-$1.vue"
     }
   }
@@ -77,8 +74,6 @@ function add(): void {
 
 外观由 `wd-config-provider` 统一提供。页面负责业务状态，直接组合已有组件。`view`、`text` 和 `scroll-view` 承载 uni-app x 的布局、文字与滚动。应用里保留的日程、筛选和表单等业务模块，都可以沿着清单中的文件路径找到。
 
-个人中心的头像加载失败时会显示用户名首字。用户退出后如果已经离开当前页，原来的退出请求即使稍后返回，也不会把用户从新页面带回登录页。
-
 ### 弹层和日期
 
 在切换账号、返回页面或取消选择时，确认上一轮状态已清理。日期筛选只在 `confirm` 回调中更新查询条件。`src/types/task-date.ts` 按本地日期在时间戳和日期字符串之间转换，避免跨时区偏移一天。
@@ -87,7 +82,7 @@ function add(): void {
 
 ### 运行环境
 
-保留 `manifest.config.ts` 中的 `uni-app-x.vapor` 和 `web.optimization.treeShaking.enable: false`。手动打开 H5 API 摇树后，圆环、水印、图片裁剪和索引定位都需要重新测试。详见[五个对照样例](./wot-issues.md)。
+保留 `manifest.config.ts` 中的 `uni-app-x.vapor` 和 `web.optimization.treeShaking.enable: false`。手动打开 H5 API 摇树后，圆环、水印、图片裁剪和索引定位都需要重新测试。详见[摇树配置与复测](./wot-issues.md#圆环或水印没有显示)。
 
 ## 如何复测
 
@@ -103,4 +98,4 @@ npm run docs:build
 - `docs:build` 读取同一份样例源码生成可搜索的文档。实验室不加入业务路由，也不会复制到生成的新项目。
 - `npm run wot:audit` 独立检查上游完整源码。当前版本有严格类型诊断，命令会返回非零并保留报告。处理方式见[复现步骤](./wot-issues.md)。
 
-[组件对接计划](./wot-plan.md) · [Wot UI X 官方快速上手](https://wot-ui.cn/x/guide/quick-use.html)
+[Wot UI X 官方快速上手](https://wot-ui.cn/x/guide/quick-use.html)

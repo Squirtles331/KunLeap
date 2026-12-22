@@ -6,7 +6,7 @@ import { demoEnglish as english } from '../../locale/demo-language'
 
 const version = getAppVersion()
 const expanded = ref(false)
-let appName = 'KunLeap'
+let appName = '鲲鹏'
 // #ifdef WEB || APP-ANDROID || APP-IOS || MP-WEIXIN
 appName = import.meta.env.KUNLEAP_APP_NAME
 const environment = import.meta.env.MODE

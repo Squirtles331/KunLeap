@@ -14,7 +14,7 @@ test('device confirmation persists only its version, expires on change and remov
   }
   assert.equal(updateDeviceNotice(store, 'load'), 'pending')
   assert.equal(values.size, 1)
-  for (const previous of ['0.9', 'true', deviceNoticeVersion + ' ', '{"accepted":true}']) {
+  for (const previous of ['0.9', '1.0', 'true', deviceNoticeVersion + ' ', '{"accepted":true}']) {
     values.set(key, previous)
     assert.equal(updateDeviceNotice(store, 'load'), 'changed')
     assert.equal(values.get(key), previous)

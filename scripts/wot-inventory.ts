@@ -12,7 +12,7 @@ type Sample = { h5: Status; note: string }
 type Component = { tag: string; name: string; uses: Map<string, number[]>; sample?: Sample }
 type Inventory = { version: string; declared: number | null; files: number; entries: Component[] }
 
-// 2.5.1 的官方导航有 84 个章节。组合组件使用同一章，避免拼出不存在的独立页面。
+// 组合组件与父组件使用同一章，避免拼出不存在的独立页面。
 const chapters: Record<string, string> = {
   'avatar-group': 'avatar',
   'cell-group': 'cell',

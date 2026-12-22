@@ -1,5 +1,5 @@
 {
-	"version": "2.5.1",
+	"version": "2.6.0",
 	"mode": "H5 VDOM",
 	"treeShaking": false,
 	"browser": "159.0.8154.110",

@@ -47,17 +47,13 @@ test('fixed H5 templates are self-contained, reproducible and never overwrite a 
 	}
 	for (const name of ['basic', 'standard', 'enterprise']) {
 		const root = join(output, name)
-		const pkg: { license: string; scripts: { dev: string; postinstall: string } } = JSON.parse(
+		const pkg: { license: string; scripts: { dev: string; postinstall?: string } } = JSON.parse(
 			readFileSync(join(root, 'package.json'), 'utf8'),
 		)
 		assert.equal(pkg.license, 'MIT')
-		assert.equal(pkg.scripts.postinstall, 'node scripts/apply-wot-fix.ts')
-		for (const path of [
-			'LICENSE',
-			'THIRD_PARTY_NOTICES.md',
-			'licenses/wot-ui-x/LICENSE',
-			'scripts/apply-wot-fix.ts',
-		]) {
+		assert.equal(pkg.scripts.postinstall, undefined)
+		assert.equal(existsSync(join(root, 'scripts/apply-wot-fix.ts')), false)
+		for (const path of ['LICENSE', 'THIRD_PARTY_NOTICES.md', 'licenses/wot-ui-x/LICENSE']) {
 			assert.deepEqual(readFileSync(join(root, path)), readFileSync(join(process.cwd(), path)))
 		}
 		assert.ok(!existsSync(join(root, 'src/static/logo.png')))

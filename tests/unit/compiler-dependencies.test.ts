@@ -9,6 +9,25 @@ const project = createRequire(import.meta.url)
 const weixin = createRequire(project.resolve('@dcloudio/uni-mp-weixin/package.json'))
 const plugin = createRequire(project.resolve('@dcloudio/vite-plugin-uni/package.json'))
 
+// 9.1.11 发布包没有附带其 package.json 声明的 .d.ts，仅声明本用例调用的两个接口。
+type CliLocale = {
+  getLocaleChain: (context: object, fallback: string, locale: string) => string[]
+  handleFlatJson: (messages: object) => void
+}
+
+test('the CLI resolves the patched 9.1 line with its locale fallback and flat message APIs', () => {
+  const cli = createRequire(plugin.resolve('@dcloudio/uni-cli-shared/package.json'))
+  const core = createRequire(cli.resolve('@intlify/core-base/package.json'))
+  assert.equal(cli('@intlify/core-base/package.json').version, '9.1.11')
+  assert.equal(core('@intlify/message-resolver/package.json').version, '9.1.11')
+  const { getLocaleChain, handleFlatJson }: CliLocale = cli('@intlify/core-base')
+  assert.deepEqual(getLocaleChain({}, 'en', 'zh-CN'), ['zh-CN', 'zh', 'en'])
+  const messages = { 'page.title': '首页' }
+  handleFlatJson(messages)
+  // 解析器创建的中间对象不继承 Object.prototype。
+  assert.deepEqual(messages, { page: { __proto__: null, title: '首页' } })
+})
+
 type Bitmap = { width: number; height: number; data: Buffer }
 type Reader = {
   callback: (error: Error | null, value: { result: string }) => void

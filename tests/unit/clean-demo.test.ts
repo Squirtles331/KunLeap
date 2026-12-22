@@ -43,8 +43,9 @@ test('preview matches isolated clean project, npm lock excludes demo dependencie
 		readFileSync(join(target, 'package.json'), 'utf8'),
 	)
 	assert.deepEqual(pkg.dependencies, plan.dependencies)
-	assert.equal(pkg.scripts.postinstall, 'node scripts/apply-wot-fix.ts')
-	for (const path of ['LICENSE', 'THIRD_PARTY_NOTICES.md', 'licenses/wot-ui-x/LICENSE', 'scripts/apply-wot-fix.ts']) {
+	assert.equal(pkg.scripts.postinstall, undefined)
+	assert.equal(files.includes('scripts/apply-wot-fix.ts'), false)
+	for (const path of ['LICENSE', 'THIRD_PARTY_NOTICES.md', 'licenses/wot-ui-x/LICENSE']) {
 		assert.ok(files.includes(path))
 	}
 	assert.equal(pkg.scripts.dev, 'node scripts/uni.ts dev h5')
@@ -57,6 +58,7 @@ test('preview matches isolated clean project, npm lock excludes demo dependencie
 		readFileSync(join(target, 'package-lock.json'), 'utf8'),
 	)
 	assert.deepEqual(cleanLock.packages['']?.dependencies, pkg.dependencies)
+	assert.equal(cleanLock.packages['node_modules/@wot-ui/x']?.version, pkg.dependencies['@wot-ui/x'])
 	assert.equal(cleanLock.packages['node_modules/ws']?.version, '8.23.3')
 	for (const key of [
 		'@uni-helper/uni-use',

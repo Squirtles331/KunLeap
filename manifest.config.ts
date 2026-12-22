@@ -1,8 +1,18 @@
+import { fileURLToPath } from 'node:url'
 import { defineManifestConfig } from '@uni-helper/vite-plugin-uni-manifest'
+import { loadEnv } from 'vite'
 import packageJson from './package.json'
 
+// 清单在 Vite 启动前也会生成。微信配置以进程环境变量为先，本地文件为后。
+const envDir = fileURLToPath(new URL('.', import.meta.url))
+const weixinEnv = loadEnv(process.env.NODE_ENV ?? '', envDir, 'KUNLEAP_WEIXIN_')
+// HBuilder 通过局域网 WebSocket 回传日志。仅允许微信开发构建显式跳过域名校验。
+const skipWeixinUrlCheck = process.env.UNI_PLATFORM === 'mp-weixin'
+	&& process.env.NODE_ENV === 'development'
+	&& weixinEnv.KUNLEAP_WEIXIN_DEV_SKIP_URL_CHECK === 'true'
+
 export default defineManifestConfig({
-	"name": "KunLeap",
+	"name": "鲲鹏",
 	"appid": process.env.KUNLEAP_DCLOUD_APPID ?? "",
 	"description": "",
 	"versionName": packageJson.version,
@@ -20,9 +30,9 @@ export default defineManifestConfig({
 	},
 	"quickapp": {},
 	"mp-weixin": {
-		"appid": process.env.KUNLEAP_WEIXIN_APPID ?? "",
+		"appid": weixinEnv.KUNLEAP_WEIXIN_APPID?.trim() ?? "",
 		"setting": {
-			"urlCheck": true
+			"urlCheck": !skipWeixinUrlCheck
 		},
 		"usingComponents": true
 	},

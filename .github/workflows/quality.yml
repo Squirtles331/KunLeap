@@ -1,4 +1,4 @@
-name: KunLeap quality
+name: 鲲鹏质量检查
 on:
   pull_request:
   push:

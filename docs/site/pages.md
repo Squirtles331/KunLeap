@@ -1,70 +1,51 @@
-# 页面、路由与布局
+# 路由、分包与主题
 
-## 页面入口
+## 注册一个分包页面
 
-以 src/pages/phase0-pages/phase0-pages.uvue 为例，入口只编排面板和生命周期。组件放在页面自己的 components，跨页复用才进入公共目录。使用 Vue 3 组合式 API、显式静态类型、顶层命名对象类型及先声明后使用。当前工程默认脚本语言为 ts，跨端代码保持上游 UTS 严格子集。
+鲲鹏用 `src/pages.json` 管理页面、分包和 Tab。假设要把收件箱放进笔记分包，在工程根目录执行以下命令。
 
-在完整工程中可从页面脚本调用统一导航。
+```sh
+npm run generate -- list inbox --subpackage notes --title "收件箱"
+npm run routes -- --check
+```
+
+生成器会创建 `src/subpackages/notes/inbox.uvue`，在 `subpackages/notes` 分包下登记相对路径 `inbox`。在首页的脚本中引入导航方法。
 
 ```ts
 import { navigate } from '../../config/navigation'
 
-navigate('/pages/tasks/tasks')
+function openInbox(): void {
+  navigate('/subpackages/notes/inbox')
+}
 ```
 
-navigate 从 pages.json 读取主包、分包和 Tab，跳转进行中忽略重复触发，未知路径与 Tab 查询参数提示失败。详情地址为 /subpackages/task/detail?id= 加编码后的标识。登录回流由 pages/login/target.ts 白名单决定，不接收任意返回 URL。受保护页还应在 onShow 处理冷启动，服务端最终授权。
+在首页模板里放一个入口。
 
-## 查找已注册的页面
+```vue
+<wd-button text="打开收件箱" @click="openInbox" />
+```
 
-在任一模板中运行 `npm run routes`，可查看主包、分包、Tab 的路径、标题和中间件。新增页面时可先[预览分包和导航标题](./templates.md)，再[检查注册记录](./checks.md)。
+`navigate` 会从路由表判断目标是否为 Tab，并在跳转期间忽略重复点击。普通页面的参数值需用 `encodeURIComponent` 编码。Tab 地址不能带查询参数。
 
-完整仓库、Standard 和 Enterprise 的 H5 开发版还提供「查找页面」。在使用 `DefaultLayout` 顶栏的页面按 `Ctrl+K`，macOS 按 `Cmd+K`，也可以点击顶栏放大镜。登录页没有该顶栏，生产构建不提供此工具。
+## 调试已有路由
 
-输入标题、路径或中间件名，在搜索框内用方向键选择、回车打开、Esc 关闭。右侧复制按钮只复制注册路径，不带业务参数。选中事项详情会先打开事项列表，供你选择具体事项。路由搜索不绕过登录和权限检查。
+在任何模板执行 `npm run routes` 都能看到路径、标题、所属分包和中间件。完整仓库、Standard 和 Enterprise 还提供 H5 开发工具。在带顶栏的页面按 `Ctrl+K` 或 `⌘K`，输入页面标题或路径，按回车打开。
 
-## 通过能力目录体验示例
+例如，搜索「事项详情」会先打开列表，选中事项后再进入详情。这样可以从列表取得真实的事项编号。要调整登录后返回的页面，请核对 `src/pages/login/target.ts` 允许的目标和参数。受保护页面在冷启动时仍需等待会话恢复。
 
-从工作台或个人中心进入「框架演示」，点「能力目录」浏览，也可以在「搜索能力或页面」直接输入关键词。可按「全部」「本页演示」「应用页面」筛选。多个词用空格分隔，结果需匹配全部关键词，英文不区分大小写。找不到结果时点「清空搜索」重置关键词和分类。
+## 组织页面和布局
 
-| 搜索词 | 选择结果后可做的操作 |
+| 要修改的内容 | 从哪里入手 |
 | --- | --- |
-| `TTL 过期` | 在「限时缓存」点「写入时间戳」，倒计时结束后点「读取缓存」验证未命中。有效期为 10 秒。「移除此键」只清除演示键。关闭持久化后不会访问本机存储。 |
-| `SSE` | 「SSE · 离线模拟」在本机对预设文本分帧，点击「启动模拟流」后才开始播放。 |
-| `http sse` | H5 使用本机 HTTP Mock 时，选择「本机 SSE · HTTP Mock」，点击「启动 HTTP 流」。先看到跨分块的中文，再收到进度和结束事件。可手动停止并重新连接。 |
-| `theme` | 在「主题与偏好」进入个人中心切换外观。 |
-| `503` | HTTP Mock 模式可选「HTTP Mock 场景」或「公开公告」。公告在当前面板缓存 30 秒，仅在 503 时重试一次。 |
+| 页面参数和生命周期 | `src/pages` 或 `src/subpackages` 下的页面入口 |
+| 单页使用的筛选和表单 | 该页的 `components` 目录，例如 `src/subpackages/task/components/TaskEditor.uvue` |
+| 跨页使用的日程和统计 | `src/components` 下的业务组件 |
+| 公共顶栏、内容区和主题 | `src/layouts/default.uvue` |
 
-HTTP 流使用回环服务的 `GET /demo/v1/stream`，不发送凭证，拒绝跳转。演示按 UTF-8 分块解码，最多接收 16 KiB，6 秒内应收到完整事件并结束连接。断网、超时或缺少结束帧时可以手动重试。退出页面或切换面板会取消连接。未配置 HTTP Mock 时仅保留离线模拟。
+长页面在 App 端用顶层 `scroll-view` 承载滚动内容。页面隐藏时停止计时器和不再需要的请求。可以参考 `src/pages/tasks/useTaskList.ts` 里处理过期响应的方式。
 
-能力目录只展示当前模板、数据来源和用户角色可用的示例。切换示例不会自动发送请求，点「返回示例」可回到先前的面板。
+## 切换主题与语言
 
-## 使用 VS Code 代码片段
+在「个人中心」切换深浅色，返回工作台检查卡片、文字和空状态。布局通过 `wd-config-provider` 向 Wot UI X 提供主题，业务样式复用 `--kl-brand`、`--kl-panel` 和 `--kl-ink`。H5 还可以跟随浏览器主题。
 
-打开工程根目录，`.vscode/settings.json` 将 `.uvue` 关联到 Vue、`.uts` 关联到 TypeScript。输入以下前缀并在补全列表里选取片段，按 Tab 移到下一个占位符。
-
-| 前缀 | 编辑位置 | 插入内容 |
-| --- | --- | --- |
-| `kl-page` | Vue | 页面骨架及 App 滚动容器，需自行登记路由 |
-| `kl-action` | Vue 模板 | 带加载和禁用状态的 Wot 操作按钮 |
-| `kl-route` | Vue 脚本或 TypeScript | `navigate(...)` 调用，需先从 `config/navigation` 导入 |
-| `kl-platform` | Vue 脚本或 TypeScript | 带平台选项的条件编译块 |
-
-## 布局与主题
-
-完整工程显式引入 layouts/default.uvue。App 长页面用一级 scroll-view，Web 与小程序按页面滚动能力实现。列表在 onHide 或卸载时清理请求与计时器。键盘、底部安全区和固定操作栏需在长表单真机复核。
-
-Wot UI X 2.5.1 是唯一 UI 组件库。wd-button、wd-cell 与 wd-config-provider 由 easycom 映射。使用布局中的 --kl-brand、--kl-panel、--kl-ink 及 provider 的 themeVars。遵循类选择器、flex、text 承载文字和无 scoped 的规则。
-
-个人中心可切换明暗和中英文。Web 可切换跟随浏览器主题，手动指定主题后停止跟随。locale/demo-language.ts 同步 Wot 语言与导航标签。切换后返回列表和首页检查 Tab、空状态与错误文案。
-
-## 从日程创建事项
-
-在本机 Mock 或离线模式，工作台按本地日历显示今天起的七天。点击日期只筛选当天到期的事项，完成进度仍按全部事项计算。再次点击选中日或「清除日期」恢复近期列表。已登录的编辑者和离线用户可从所选日期新建事项。表单可用内置日期选择器、今天、明天、一周后三个快捷日期，也可手填 YYYY-MM-DD。
-
-选中日期后点「查看当日」，可在事项列表继续按关键词、状态或优先级缩小范围。点工作台「事项进度」里的某个状态可查看该状态下的全部事项。普通切换 Tab 保留筛选，点「查看全部」会清除条件。
-
-「到期日」可选具体日期、今天、今起七天、今天前或未设日期。今天前包含已完成记录，叠加状态可只看待处理或进行中。切换筛选时取消旧读取，服务端在分页之前过滤。选中某个具体日期后，新建事项自动带入当天。
-
-新建直达地址可带 `?day=2028-02-29`。登录回流只透传有效日期。编辑已有事项始终使用详情中的日期。配置其他服务时工作台和列表隐藏日期筛选，避免向旧接口发送新参数。列表页支持关键词、状态和优先级组合。清空关键词保留其余筛选，「重置筛选」清除全部条件。
-
-登录页使用独立布局，无公共导航或底部返回链接。Mock 账号只用于提示，两个输入框默认留空。Web 和微信在冷启动遇到未注册的地址时回到首页，H5 已验证，微信待运行。
+中英文切换由 `src/locale/demo-language.ts` 同步组件语言与导航标签。新增页面时，记得同时检查 Tab 名称、按钮和错误提示。组件用法见 [Wot UI X 接入指南](./wot.md)。

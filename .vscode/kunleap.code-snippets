@@ -1,5 +1,5 @@
 {
-  "KunLeap · 页面骨架": {
+  "鲲鹏 · 页面骨架": {
     "scope": "vue",
     "prefix": "kl-page",
     "body": [
@@ -27,7 +27,7 @@
     ],
     "description": "在已注册的空页面中插入跨端骨架，新增页面优先运行 npm run generate"
   },
-  "KunLeap · 应用内跳转": {
+  "鲲鹏 · 应用内跳转": {
     "scope": "vue,typescript",
     "prefix": "kl-route",
     "body": [
@@ -35,7 +35,7 @@
     ],
     "description": "使用 config/navigation 导出的 navigate，Tab 页不带参数"
   },
-  "KunLeap · 条件编译": {
+  "鲲鹏 · 条件编译": {
     "scope": "vue,typescript",
     "prefix": "kl-platform",
     "body": [
@@ -45,7 +45,7 @@
     ],
     "description": "在 script 内限定目标平台"
   },
-  "KunLeap · 主操作": {
+  "鲲鹏 · 主操作": {
     "scope": "vue",
     "prefix": "kl-action",
     "body": [

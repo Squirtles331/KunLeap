@@ -13,7 +13,7 @@ DCloud 5.39 的 `@dcloudio/vite-plugin-uni` 要求 Vite 5.2.8。该版本受[开
 | 依赖链 | 当前限制和建议 |
 | --- | --- |
 | DCloud → Vite | [编译插件的 peer 版本](https://registry.npmjs.org/@dcloudio%2Fvite-plugin-uni/3.0.0-5030920261208003)固定为 5.2.8。文档开发使用的 VitePress 1.6.4 也依赖 Vite 5。保持本机访问限制，待有共同兼容的安全版本再升级。 |
-| DCloud → @intlify/core-base | 锁中 9.1.9 涉及[国际化消息处理公告](https://github.com/advisories/GHSA-p2ph-7g93-hw3m)。DCloud 旧入口还使用 11.x 已移除的 API。uni-app x 另有内置副本。只使用可信的翻译文件和模板，避免把未校验内容渲染为 HTML。 |
+| DCloud → @intlify/core-base | npm 锁中的 9.1.11 已修复[原型污染问题](https://github.com/advisories/GHSA-p2ph-7g93-hw3m)，仍涉及[属性转义](https://github.com/advisories/GHSA-x8qp-wqqm-57ph)和[混合参数转义](https://github.com/advisories/GHSA-8rc2-428q-7ww3)公告。DCloud 旧入口还使用 11.x 已移除的 API，uni-app x 另有内置副本。只使用可信的翻译文件和模板，避免把未校验内容渲染为 HTML。 |
 | 微信编译工具 → Jimp → phin | [重定向请求的敏感头风险](https://github.com/advisories/GHSA-x565-32qp-m3vf)涉及 phin 2.9.3。Jimp 0.10.3 依赖其回调接口。使用受控的本地图片，避免让构建工具携带凭据访问外部图片。 |
 
 当前锁已升级 [esbuild](https://github.com/advisories/GHSA-67mh-4wv8-2f99) 及 [Vue 服务端渲染器](https://github.com/advisories/GHSA-g2v6-rqmx-r4w6)。npm 中 Vue 和渲染器均为 3.5.47，DCloud 自带的 H5 运行时仍为 3.4.21。应用只用目标端实际支持的 API，模板不提供 SSR 服务。不要通过强制降级 DCloud 或放宽 peer 校验消除告警。

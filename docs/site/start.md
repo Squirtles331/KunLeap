@@ -1,69 +1,55 @@
-# 环境和启动
+# 快速开始
 
-本轮使用 Node 24.23.0 和 npm 11.21.3。锁中部分 uni-helper 插件要求 Node 24.x 至少 24.15.0。
+鲲鹏是面向 uni-app x Vapor 的跨端开发框架。下面用 H5 运行仓库里的事项应用，体验编辑者和只读用户看到的不同界面。整个过程只用本机的测试数据。
+
+想直接开始自己的应用，可以跳到[选择模板](./templates.md)或跟着[我的笔记](./first-page.md)创建一个单页工程。
+
+## 启动事项应用
+
+准备 Node.js 24.15 及以上的 24.x 版本和 npm 11。从 [Gitee](https://gitee.com/songtonngxue/kun-lear) 或 [GitHub](https://github.com/Squirtles331/KunLeap) 克隆仓库。已经下载源码的读者可从第三行开始，在仓库根目录执行。
+
+```sh
+git clone https://gitee.com/songtonngxue/kun-lear.git
+cd kun-lear
+npm ci --strict-peer-deps
+npm run doctor
+npm run dev
+```
+
+> Ubuntu 等使用 glibc 的 Linux x64 环境请使用[对应的安装命令](#linux-x64-安装提示)。首次运行时，`doctor` 可能提示尚未生成 `src/manifest.json`，启动或构建时会自动生成。
+
+服务地址留空时，`npm run dev` 会启动 [H5 工作台](http://127.0.0.1:5190/) 和本机 HTTP Mock。看到 **Mock** 标记后，点「进入工作台」。如果已有自己的服务配置，先停止进程，再运行 `npm run demo` 即可临时指定 Mock。
+
+## 用两个角色看同一条事项
+
+登录页会提示下列账号，请手动填写。只在 Mock 模式使用这些凭据。
+
+| 角色 | 账号 | 密码 |
+| --- | --- | --- |
+| 编辑者 | `editor` | `demo-editor` |
+| 只读用户 | `reader` | `demo-reader` |
+
+1. 用编辑者登录，在工作台选择明天的日期，新建一条「整理会议记录」并保存。
+2. 回到工作台，选中明天，确认新事项出现在列表里。
+3. 进入「个人中心」退出登录，改用只读账号，搜索刚才的标题。你可以打开详情，但无法编辑。
+
+两个账号共享同一份事项列表。按 `Ctrl+C` 结束服务后，新增事项、文件和会话都会清空。
+
+## 切换数据来源
+
+| 目的 | 启动方式 |
+| --- | --- |
+| 体验登录、文件和请求失败 | 在完整仓库运行 `npm run demo` |
+| 离线使用本机事项 | 清空 `KUNLEAP_API_BASE_URL`，运行 `npm run dev:h5` |
+| 对接自己的后端 | 在 `.env.local` 设置 `KUNLEAP_API_BASE_URL`，重启 `npm run dev` |
+
+接入自己的服务后，登录页会隐藏测试账号。请求失败时会显示错误。接下来可以查看[接口与会话](./network.md)，或按[平台说明](./platforms.md)构建微信小程序和 App。H5 使用 VDOM，Vapor 需要在目标平台单独验证。
 
 ## Linux x64 安装提示
 
-Ubuntu 等使用 glibc 的 Linux x64 系统，请把下文及生成项目中的安装命令换成 `npm ci --strict-peer-deps --libc=gnu`。DCloud 5.39 把编译器的 libc 标成 `gnu`，默认安装可能跳过它。若提示 `Cannot find module '@dcloudio/uts-linux-x64-gnu'`，执行以下命令再重新构建。其他系统沿用默认安装命令。
+在 glibc Linux x64 上安装仓库或导出的工程时，使用下面的命令指定编译器依赖。如果遇到 `Cannot find module '@dcloudio/uts-linux-x64-gnu'`，第二行可以检查模块是否已安装。
 
 ```sh
 npm ci --strict-peer-deps --libc=gnu
 node -p "require.resolve('@dcloudio/uts-linux-x64-gnu')"
 ```
-
-## 选择工作目录
-
-要直接体验完整仓库，请留在含 `package-lock.json` 的根目录。要单独开发新应用，先在源码根目录执行以下命令。
-
-```sh
-npm run create -- ../notes-demo --name "星程笔记"
-cd ../notes-demo
-```
-
-默认创建 Standard。想从空白首页开始，可在创建时加 `--template clean`。四种模板的内容、预览方法和命名规则见[选择起点和生成代码](./templates.md)。
-
-## 安装和启动
-
-在选好的目录运行以下命令。首次启动前，`doctor` 可能提示 `src/manifest.json` 尚未生成。启动器会从 `manifest.config.ts` 生成该文件。
-
-```sh
-node --version
-npm --version
-npm ci --strict-peer-deps
-npm run doctor
-npm run routes -- --check
-npm run dev
-```
-
-Clean 和 Basic 只启动 H5，请打开终端显示的地址。下文的登录、事项和框架演示适用于完整仓库、Standard 与 Enterprise。
-
-默认无需配置后端。打开 [H5 工作台](http://127.0.0.1:5190/)，确认顶部显示 Mock，点「进入工作台」。账号和密码初始均为空。仅在 Mock 模式下，输入框上方会显示两组公开示例。手动输入编辑者的账号和密码 `editor` / `demo-editor`，点「登录」后可新增事项。要体验只读权限，请退出后手动输入 `reader` / `demo-reader`。
-
-进入「框架演示」可测试失败和恢复。服务只在本机 5192 端口监听，按 Ctrl+C 结束后，内存中的事项、文件与会话清空。
-
-想快速定位示例，在「搜索能力或页面」输入 `TTL`，点「限时缓存」。想查找注册路由，在带 `DefaultLayout` 顶栏的 H5 开发页按 `Ctrl+K` 或 `Cmd+K`。详细操作见[页面、路由与布局](./pages.md)。
-
-## HBuilderV-Alpha
-
-在编辑器打开项目根目录，选择 `src/App.uvue`。在集成终端执行上述 npm 命令。工程锁定 DCloud 5.39，编辑器内置的编译器版本可能不同。运行菜单和插件要求见 [HBuilder V 运行文档](https://doc.dcloud.net.cn/hbuilderv/run/)。
-
-## 启动本机 HTTP 演示
-
-`npm run dev` 读取当前模式的 `KUNLEAP_API_BASE_URL`。留空时自动启动 Mock，已配置时使用该地址。地址无效或 5192 被占用时会报错，不会自动连接未知服务。Mock 页面使用 5190 或 5173 端口，限制为本机回环地址。
-
-- 临时忽略配置并试用演示服务，可用 `npm run demo`。
-- 只使用本机事项，可清空服务地址后执行 `npm run dev:h5`，按终端打印的地址打开。此时无需登录，上传与远程会话不可用。
-- 接入兼容服务时在 `.env.development` 配置地址并重启 `npm run dev`。登录页将隐藏示例账号密码，演示页将隐藏 HTTP Mock 场景。不要向真实服务发送示例凭据。
-
-[演示场景与登录说明](./network.md)
-
-## 生产模式构建
-
-```sh
-npm run build:h5
-npm run build:mp-weixin
-npm run build:app-android
-npm run build:app-ios
-```
-
-产物在 dist/build 对应平台目录。App 需要可用的 HBuilderX 插件，详见[平台准备](./platforms.md)。无授权和运行证据时只用于本地检查。

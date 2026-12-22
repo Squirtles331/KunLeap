@@ -19,11 +19,26 @@ onHide(() => { visible.value = false })
   <scroll-view style="flex: 1">
   <!-- #endif -->
   <DefaultLayout section="home">
+    <!-- #ifdef MP-WEIXIN -->
+    <scroll-view scroll-y class="kl-home-scroll">
+      <view class="kl-home-body">
+    <!-- #endif -->
     <!-- #ifdef WEB || APP-ANDROID || APP-IOS || MP-WEIXIN -->
     <WorkspaceOverview :visible="visible" />
+    <!-- #endif -->
+    <!-- #ifdef MP-WEIXIN -->
+      </view>
+    </scroll-view>
     <!-- #endif -->
   </DefaultLayout>
   <!-- #ifdef APP && !VUE3-VAPOR -->
   </scroll-view>
   <!-- #endif -->
 </template>
+
+<style>
+/* #ifdef MP-WEIXIN */
+.kl-home-scroll { flex: 1; height: 0; }
+.kl-home-body { padding: 18px 16px 44px; }
+/* #endif */
+</style>

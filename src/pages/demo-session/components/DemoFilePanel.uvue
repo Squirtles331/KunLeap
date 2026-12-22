@@ -93,7 +93,7 @@ async function transfer(upload: DemoUpload | null, file: DemoFile | null): Promi
         return
       }
       temporaryPath.value = path
-      downloadName = file === null ? 'kunleap-sample.bin' : file.name
+      downloadName = file === null ? 'kunpeng-sample.bin' : file.name
       message.value = props.english ? 'Download complete' : '下载完成，已取得临时文件'
     }
     succeeded.value = true

@@ -2,16 +2,13 @@
   "easycom": {
     "autoscan": true,
     "custom": {
-      "^wd-key$": "@wot-ui/x/components/wd-keyboard/key/wd-key.vue",
-      "^wd-table-header$": "@wot-ui/x/components/wd-table/header.vue",
-      "^wd-rich-text-(node|run|media|table)$": "@wot-ui/x/components/wd-rich-text/render/wd-rich-text-$1.vue",
       "^wd-(.*)": "@wot-ui/x/components/wd-$1/wd-$1.vue"
     }
   },
   "globalStyle": {
     "navigationStyle": "custom",
     "navigationBarTextStyle": "black",
-    "navigationBarTitleText": "KunLeap"
+    "navigationBarTitleText": "鲲鹏"
   },
   "pages": [
     {

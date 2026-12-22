@@ -137,18 +137,26 @@ test('invalid markup, unknown Wot elements and missing component files stop gene
   assert.throws(() => scanWot(root, pages), /缺少对应组件源码/)
 })
 
-test('app and starter templates resolve Wot public tags and private child components', () => {
+test('app and starters resolve every public Wot tag without private component mappings', () => {
   const { entries } = scanWot(process.cwd())
-  const tags = [...entries.map(entry => entry.tag), 'wd-key', 'wd-table-header',
-    'wd-rich-text-node', 'wd-rich-text-run', 'wd-rich-text-media', 'wd-rich-text-table']
+  const tags = entries.map(entry => entry.tag)
   for (const root of ['.', 'templates/clean', 'templates/basic', 'templates/standard']) {
     const file = join(root, 'src/pages.json')
     const config: { easycom: { custom: Record<string, string> } } = JSON.parse(readFileSync(file, 'utf8'))
+    assert.deepEqual(Object.keys(config.easycom.custom).filter(key => key.startsWith('^wd-')), ['^wd-(.*)'])
     for (const tag of tags) {
       const match = Object.entries(config.easycom.custom).find(([pattern]) => new RegExp(pattern).test(tag))
       assert.ok(match, file + ' 未匹配 ' + tag)
       const source = tag.replace(new RegExp(match[0]), match[1])
       assert.ok(readFileSync(join('node_modules', source), 'utf8').length > 0, file + ' ' + tag)
     }
+  }
+})
+
+test('Wot internal tags no longer collide with the public easycom pattern', () => {
+  const folder = join('node_modules', '@wot-ui/x/components')
+  for (const name of ['wd-keyboard', 'wd-table', 'wd-rich-text']) {
+    const source = readFileSync(join(folder, name, name + '.vue'), 'utf8')
+    assert.doesNotMatch(source, /<wd-(?:key|table-header|rich-text-(?:node|run|media|table))\b/)
   }
 })

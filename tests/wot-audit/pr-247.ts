@@ -15,7 +15,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 // Wot UI X (MIT, Copyright (c) 2023 weisheng)，保留安装包中的 license.md。
 // 仅摘取 https://github.com/wot-ui/wot-ui/pull/247 的三个源码改动。
 // https://github.com/wot-ui/wot-ui/commit/04fa53b923caa272e53d591e0a10d8e1b995af7e
-// 上游发布后复核严格检查并移除此安装步骤。哈希覆盖原包与补丁后的完整文件。
+// 2.6.0 已合入，以下旧补丁仅用于隔离测试和前后诊断对照，禁止用于安装。
 export const fixes = [
 	{
 		file: 'components/wd-cell-group/order.ts',

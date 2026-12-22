@@ -122,7 +122,7 @@ export function createDemoService(): DemoService {
   const createdAt = today.toISOString()
   // 让初次登录即可体验筛选、不同权限与统计，实例之间不共享修改。
   const samples: TaskInput[] = [
-    { title: '示例事项', description: 'KunLeap 本地测试数据', status: 'pending', priority: 'normal', dueDate: dateKey(today) },
+    { title: '示例事项', description: '鲲鹏本地测试数据', status: 'pending', priority: 'normal', dueDate: dateKey(today) },
     { title: '核对发布清单', description: '检查本次迭代的待办和负责人。', status: 'in_progress', priority: 'high', dueDate: dateKey(offsetDay(today, 1)) },
     { title: '预约评审会议', description: '确定空闲时段并准备议程。', status: 'pending', priority: 'low', dueDate: dateKey(offsetDay(today, -1)) },
     { title: '整理访谈记录', description: '归纳本周收集的反馈。', status: 'done', priority: 'normal', dueDate: '' },
@@ -197,7 +197,7 @@ export function createDemoService(): DemoService {
     response.writeHead(200, { 'Content-Type': 'text/event-stream; charset=utf-8' })
     // 故意在“你”的首字节之后分段，客户端不能将每段单独按 UTF-8 解码。
     const preamble = ': ready\r\ndata: '
-    const message = Buffer.from(preamble + '你好，KunLeap\r\n\r\n')
+    const message = Buffer.from(preamble + '你好，鲲鹏\r\n\r\n')
     const split = Buffer.byteLength(preamble) + 1
     const chunks = [message.subarray(0, split), message.subarray(split), Buffer.from('event: progress\ndata: 2/2\n\n')]
     for (const [index, chunk] of chunks.entries()) {
@@ -234,7 +234,7 @@ export function createDemoService(): DemoService {
     if (key === 'GET /public/notice') {
       if (request.headers.authorization != null) failure(400, 'INVALID_REQUEST', '公开公告不接收登录凭据')
       response.setHeader('Cache-Control', 'private, no-cache')
-      return reply(response, { text: 'Mock · KunLeap' })
+      return reply(response, { text: 'Mock · 鲲鹏' })
     }
     if (key === 'POST /session/login') {
       const input = await json(request)
